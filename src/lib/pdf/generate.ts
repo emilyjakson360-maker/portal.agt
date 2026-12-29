@@ -50,7 +50,7 @@ const TABLE_TOP = 195.8;
 const HEADER_H = 30.35; // incl. top + bottom borders
 const CONT_CUT = 200; // letterhead header band + title badge end above this line (from the top)
 const CONT_TOP = 42; // item rows begin below the slim continuation title strip
-const BODY_LIMIT = 762; // lowest point table rows / summary may reach (footer band starts ≈779)
+const BODY_LIMIT = 755; // keep document content clear of the footer identity rail
 const ROW_MIN_H = 49.7;
 const ROW_FIRST_BL = 15.1;
 const DESC_SIZE = 7.92;
@@ -893,7 +893,7 @@ export async function generateDocumentPdf(
   }
 
   const summary = doc.type === "delivery_note" ? deliverySummary(ctx) : pricedSummary(ctx);
-  if (y + summary.height > BODY_LIMIT + 8) {
+  if (y + summary.height > BODY_LIMIT) {
     ({ page, top } = newPage());
     y = top - 4;
   }
@@ -906,10 +906,10 @@ export async function generateDocumentPdf(
     const s = `Page ${i + 1} of ${pages.length}`;
     const pageWidth = width(reg, s, 7);
     const identity = `${titles[doc.type].toUpperCase()}  |  ${clean(doc.number).trim()}`;
-    rect(p, left, 774, right, 786, colors.navy);
-    rect(p, left, 774, left + 3, 786, C.head);
-    text(p, identity, left + 9, 782.5, bold, fitSize(bold, identity, 7.2, right - left - pageWidth - 35), C.head);
-    text(p, s, right - 8 - pageWidth, 782.5, reg, 7, C.light);
+    rect(p, left, 765, right, 779, colors.navy);
+    rect(p, left, 765, left + 3.5, 779, C.head);
+    text(p, identity, left + 10, 775.5, bold, fitSize(bold, identity, 7.5, right - left - pageWidth - 35), C.head);
+    text(p, s, right - 8 - pageWidth, 775.5, reg, 7.2, C.light);
   });
 
   return pdf.save();
