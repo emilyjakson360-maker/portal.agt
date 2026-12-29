@@ -91,6 +91,11 @@ export interface Settings {
   our_trn: string;
   supplier_name: string;
   supplier_address: string;
+  company_logo_data?: string | null;
+  company_signature_data?: string | null;
+  company_stamp_data?: string | null;
+  trade_license_pdf_data?: string | null;
+  vat_certificate_pdf_data?: string | null;
 }
 
 export const DOC_TYPES: DocType[] = ["quotation", "delivery_note", "tax_invoice"];

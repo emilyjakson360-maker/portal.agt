@@ -3,14 +3,24 @@ import { DOC_LABEL } from "../types";
 import { loadPdfAssets } from "./assets";
 
 export async function buildPdf(doc: DocumentRecord, settings: Settings): Promise<Uint8Array> {
-  const [{ generateDocumentPdf }, assets] = await Promise.all([import("./generate"), loadPdfAssets()]);
+  const [{ generateDocumentPdf }, assets] = await Promise.all([
+    import("./generate"),
+    loadPdfAssets(),
+  ]);
   return generateDocumentPdf(doc, settings, assets);
 }
 
 export function pdfFileName(doc: DocumentRecord): string {
-  const who = doc.customer.company_name.trim();
-  const base = `${DOC_LABEL[doc.type]} ${doc.number}${who ? ` - ${who}` : ""}`;
-  return `${base.replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120)}.pdf`;
+  const reference = doc.reference?.trim();
+  const base = [doc.number.trim(), reference].filter(Boolean).join(" - ");
+  const safeBase = base
+    // Control characters are not suitable for downloaded filenames.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, " ")
+    .slice(0, 120);
+  return `${safeBase || DOC_LABEL[doc.type]}.pdf`;
 }
 
 export function downloadBytes(bytes: Uint8Array, filename: string) {
@@ -31,11 +41,17 @@ export async function downloadDocumentPdf(doc: DocumentRecord, settings: Setting
 }
 
 export async function printDocumentPdf(doc: DocumentRecord, settings: Settings) {
-  const popup = window.open('', '_blank');
-  if (!popup) throw new Error('Allow pop-ups to print this document.');
+  const popup = window.open("", "_blank");
+  if (!popup) throw new Error("Allow pop-ups to print this document.");
   popup.opener = null;
   try {
-    const [bytes, { printPdfBytes }] = await Promise.all([buildPdf(doc, settings), import('./print')]);
+    const [bytes, { printPdfBytes }] = await Promise.all([
+      buildPdf(doc, settings),
+      import("./print"),
+    ]);
     await printPdfBytes(bytes, popup);
-  } catch (error) { popup.close(); throw error; }
+  } catch (error) {
+    popup.close();
+    throw error;
+  }
 }

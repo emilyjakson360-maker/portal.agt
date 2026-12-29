@@ -1,6 +1,14 @@
 // Strict index checks are relaxed here: all array lookups use fixed, measured template tables.
 // @ts-nocheck
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type PDFEmbeddedPage, type RGB } from "pdf-lib";
+import {
+  PDFDocument,
+  rgb,
+  type PDFFont,
+  type PDFPage,
+  type PDFEmbeddedPage,
+  type PDFImage,
+  type RGB,
+} from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { DocumentRecord, Settings } from "../types";
 import { amountInWords, computeTotals, formatDate, formatLongDate, formatMoney, formatQty, lineAmount } from "../calc";
@@ -59,6 +67,9 @@ interface Ctx {
   bg: PDFEmbeddedPage;
   bgCont: PDFEmbeddedPage; // letterhead below the header band: continuation pages keep only the footer
   sig: PDFEmbeddedPage;
+  logoImage: PDFImage | null;
+  signatureImage: PDFImage | null;
+  stampImage: PDFImage | null;
   doc: DocumentRecord;
   settings: Settings;
   colors: typeof C;
@@ -102,6 +113,33 @@ function width(font: PDFFont, s: string, size: number) {
 
 function rect(page: PDFPage, x0: number, top: number, x1: number, bottom: number, color: RGB) {
   page.drawRectangle({ x: x0, y: H - bottom, width: x1 - x0, height: bottom - top, color });
+}
+
+function drawImageFit(page: PDFPage, image: PDFImage, x: number, top: number, maxWidth: number, maxHeight: number) {
+  const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  page.drawImage(image, {
+    x: x + (maxWidth - width) / 2,
+    y: H - top - (maxHeight + height) / 2,
+    width,
+    height,
+  });
+}
+
+function drawCompanyLogo(ctx: Ctx, page: PDFPage) {
+  if (!ctx.logoImage) return;
+  rect(page, 8, 8, 174, 98, rgb(1, 1, 1));
+  drawImageFit(page, ctx.logoImage, 16, 15, 150, 78);
+}
+
+function drawSignatureAndStamp(ctx: Ctx, page: PDFPage, top: number) {
+  if (!ctx.signatureImage && !ctx.stampImage) {
+    page.drawPage(ctx.sig, { x: 201.6, y: H - (top + 81.36), width: 374.4, height: 81.36 });
+    return;
+  }
+  if (ctx.signatureImage) drawImageFit(page, ctx.signatureImage, 225, top + 5, 180, 67);
+  if (ctx.stampImage) drawImageFit(page, ctx.stampImage, 430, top, 105, 78);
 }
 
 /** Thin outline box (top/bottom measured from the top of the page). */
@@ -455,9 +493,12 @@ function drawPageFrame(ctx: Ctx, page: PDFPage, first: boolean): number {
   if (doc.pdf_template === "minimalist") {
     page.drawPage(ctx.brand, { x: 0, y: H - 120, width: W, height: 120 });
     page.drawPage(ctx.bgCont, { x: 0, y: 0, width: W, height: H - CONT_CUT });
-    return drawPremiumCorporateHeader(ctx, page);
+    const top = drawPremiumCorporateHeader(ctx, page);
+    drawCompanyLogo(ctx, page);
+    return top;
   }
   page.drawPage(ctx.bg, { x: 0, y: 0, width: W, height: H });
+  drawCompanyLogo(ctx, page);
 
   if (doc.type === "tax_invoice") return drawInvoiceHeader(ctx, page);
   if (doc.type === "delivery_note") {
@@ -712,7 +753,7 @@ function pricedSummary(ctx: Ctx): Block {
         if (l.rule) rect(page, l.rule[0], secTop + l.dy + 1.4, l.rule[1], secTop + l.dy + 2.1, C.rule);
         else text(page, l.text, l.x, secTop + l.dy, l.font, l.size, l.color ?? C.text);
       }
-      page.drawPage(ctx.sig, { x: 201.6, y: H - (boxBottom + sigTopRel + 81.36), width: 374.4, height: 81.36 });
+      drawSignatureAndStamp(ctx, page, boxBottom + sigTopRel);
       if (notes) notes.draw(page, boxBottom + sectionH + 6);
     },
   };
@@ -743,7 +784,7 @@ function deliverySummary(ctx: Ctx): Block {
       if (doc.delivered_by.trim()) {
         text(page, doc.delivered_by, 208.8 + width(bold, "Delivered By:", 7.2) + 3, tb + 46.1, reg, 7.2);
       }
-      page.drawPage(ctx.sig, { x: 201.6, y: H - (tb + 51.9 + 81.36), width: 374.4, height: 81.36 });
+      drawSignatureAndStamp(ctx, page, tb + 51.9);
       if (notes) notes.draw(page, tb + sectionH + 6);
     },
   };
@@ -758,6 +799,18 @@ export async function generateDocumentPdf(
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
+  const embedImage = async (data: string | null | undefined): Promise<PDFImage | null> => {
+    if (!data) return null;
+    const match = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=\s]+)$/.exec(data);
+    if (!match) throw new Error("Company logo, signature, and stamp images must be PNG or JPEG files.");
+    const bytes = Uint8Array.from(atob(match[2]!.replace(/\s/g, "")), (character) => character.charCodeAt(0));
+    return match[1] === "image/png" ? pdf.embedPng(bytes) : pdf.embedJpg(bytes);
+  };
+  const [logoImage, signatureImage, stampImage] = await Promise.all([
+    embedImage(settings.company_logo_data),
+    embedImage(settings.company_signature_data),
+    embedImage(settings.company_stamp_data),
+  ]);
   const [reg, bold] = await Promise.all([
     pdf.embedFont(assets.regular, { subset: true }),
     pdf.embedFont(assets.bold, { subset: true }),
@@ -780,7 +833,21 @@ export async function generateDocumentPdf(
     border: rgb(0.8, 0.83, 0.87), stripe: rgb(0.96, 0.97, 0.985),
     orange: rgb(0.075, 0.14, 0.23), words: rgb(0.075, 0.14, 0.23),
   } : C;
-  const ctx: Ctx = { pdf, reg, bold, bg, bgCont, sig, doc, settings, colors, brand };
+  const ctx: Ctx = {
+    pdf,
+    reg,
+    bold,
+    bg,
+    bgCont,
+    sig,
+    logoImage,
+    signatureImage,
+    stampImage,
+    doc,
+    settings,
+    colors,
+    brand,
+  };
   const cols = columns(doc.type);
   const pending = buildRows(ctx, cols);
 

@@ -23,7 +23,7 @@ export function emailCompanyForDocument(doc: DocumentRecord, settings: Settings,
     address: settings.supplier_address.trim(),
     trn: settings.our_trn.trim(),
     email: hostingerMailboxForDocument(doc.type),
-    logoUrl,
+    logoUrl: settings.company_logo_data || logoUrl,
   };
 }
 

@@ -28,6 +28,11 @@ export const DEFAULT_SETTINGS: Settings = {
   our_trn: "105587507200003",
   supplier_name: "AIN GENERAL TRADING LLC",
   supplier_address: "Sharjah Media City, Sharjah - UAE",
+  company_logo_data: null,
+  company_signature_data: null,
+  company_stamp_data: null,
+  trade_license_pdf_data: "/company-trade-license.pdf",
+  vat_certificate_pdf_data: "/company-vat-certificate.pdf",
 };
 
 export const DEFAULT_PO_LABEL = "Purchase Order Reference";

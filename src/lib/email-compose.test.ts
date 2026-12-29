@@ -114,4 +114,11 @@ describe('Email recipients and company signature', () => {
     expect(hostingerMailboxForDocument(type)).toBe(mailbox);
     expect(emailCompanyForDocument(doc, DEFAULT_SETTINGS, company.logoUrl).email).toBe(mailbox);
   });
+
+  it("uses the company logo selected in settings for the email signature", () => {
+    const doc = blankDocument("quotation", DEFAULT_SETTINGS);
+    const selectedLogo = "data:image/png;base64,bG9nbw==";
+    const customizedSettings = { ...DEFAULT_SETTINGS, company_logo_data: selectedLogo };
+    expect(emailCompanyForDocument(doc, customizedSettings, company.logoUrl).logoUrl).toBe(selectedLogo);
+  });
 });
