@@ -44,7 +44,7 @@ const documents = [
   { title: "Quotation", type: "quotation", icon: FileText },
   { title: "Delivery Note", type: "delivery-note", icon: Truck },
   { title: "Tax Invoice", type: "tax-invoice", icon: Receipt },
-  { title: "Statement of Account", icon: ScrollText, disabled: true },
+  { title: "Statement of Account", to: "/statement-of-account", icon: ScrollText },
 ] as const;
 
 export function AppSidebar() {
@@ -115,6 +115,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {documents.map((item) => {
+                if ("to" in item) {
+                  const active = path === item.to;
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={item.title}
+                        className={
+                          active
+                            ? "bg-brand text-brand-foreground hover:bg-brand hover:text-brand-foreground"
+                            : undefined
+                        }
+                      >
+                        <Link to={item.to} onClick={close}>
+                          <item.icon className="h-4 w-4" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
                 if ("disabled" in item) {
                   return (
                     <SidebarMenuItem key={item.title}>

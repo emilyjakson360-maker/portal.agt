@@ -42,9 +42,10 @@ const pageTitles: Record<string, string> = {
   "/customers": "Customers",
   "/settings": "Company Settings",
   "/ain-control-access": "Owner panel",
+  "/statement-of-account": "Statement of Account",
 };
 
-type HeaderPath = "/" | "/profitloss" | "/documents" | "/customers" | "/settings";
+type HeaderPath = "/" | "/profitloss" | "/documents" | "/customers" | "/settings" | "/statement-of-account";
 
 type WeatherSummary = {
   place: string;
@@ -356,6 +357,13 @@ function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation
             >
               Company Settings
             </CommandItem>
+            <CommandItem
+              onSelect={() => {
+                closeAndNavigate({ path: "/statement-of-account" });
+              }}
+            >
+              Statement of Account
+            </CommandItem>
           </CommandGroup>
           {normalizedQuery && matchingProfitRecords.length > 0 && (
             <CommandGroup heading="Invoices in Profit &amp; Loss">
@@ -581,6 +589,9 @@ function AppLauncher() {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/settings">Company Settings</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/statement-of-account">Statement of Account</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -16,6 +16,7 @@ import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfitlossRouteImport } from './routes/profitloss'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StatementOfAccountRouteImport } from './routes/statement-of-account'
 import { Route as CreateTypeRouteImport } from './routes/create.$type'
 import { Route as DocumentsIndexRouteImport } from './routes/documents.index'
 import { Route as DocumentsIdRouteImport } from './routes/documents.$id'
@@ -56,6 +57,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatementOfAccountRoute = StatementOfAccountRouteImport.update({
+  id: '/statement-of-account',
+  path: '/statement-of-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CreateTypeRoute = CreateTypeRouteImport.update({
   id: '/create/$type',
   path: '/create/$type',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/profitloss': typeof ProfitlossRoute
   '/settings': typeof SettingsRoute
+  '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/edit/$id': typeof EditIdRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/profitloss': typeof ProfitlossRoute
   '/settings': typeof SettingsRoute
+  '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/edit/$id': typeof EditIdRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/profitloss': typeof ProfitlossRoute
   '/settings': typeof SettingsRoute
+  '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
   '/documents/$id': typeof DocumentsIdRoute
   '/edit/$id': typeof EditIdRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profitloss'
     | '/settings'
+    | '/statement-of-account'
     | '/create/$type'
     | '/documents/$id'
     | '/edit/$id'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profitloss'
     | '/settings'
+    | '/statement-of-account'
     | '/create/$type'
     | '/documents/$id'
     | '/edit/$id'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/profitloss'
     | '/settings'
+    | '/statement-of-account'
     | '/create/$type'
     | '/documents/$id'
     | '/edit/$id'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProfitlossRoute: typeof ProfitlossRoute
   SettingsRoute: typeof SettingsRoute
+  StatementOfAccountRoute: typeof StatementOfAccountRoute
   CreateTypeRoute: typeof CreateTypeRoute
   DocumentsIdRoute: typeof DocumentsIdRoute
   EditIdRoute: typeof EditIdRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/statement-of-account': {
+      id: '/statement-of-account'
+      path: '/statement-of-account'
+      fullPath: '/statement-of-account'
+      preLoaderRoute: typeof StatementOfAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/create/$type': {
       id: '/create/$type'
       path: '/create/$type'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProfitlossRoute: ProfitlossRoute,
   SettingsRoute: SettingsRoute,
+  StatementOfAccountRoute: StatementOfAccountRoute,
   CreateTypeRoute: CreateTypeRoute,
   DocumentsIdRoute: DocumentsIdRoute,
   EditIdRoute: EditIdRoute,
