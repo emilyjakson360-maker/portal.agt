@@ -8,6 +8,7 @@ import {
   LockKeyhole,
   ShieldCheck,
   ShieldX,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthParticles } from "./AuthParticles";
@@ -42,75 +43,90 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </p>
             <section
               aria-label="Sample workspace overview"
-              className="relative isolate mx-auto mt-5 flex aspect-auto w-full max-w-[440px] flex-col justify-between overflow-hidden rounded-[22px] border border-white/25 bg-gradient-to-br from-[#20365D] via-[#17243D] to-[#111D34] p-3 text-white shadow-[0_20px_44px_rgba(23,36,61,0.25)] sm:aspect-[440/289] sm:p-4"
+              className="relative isolate mx-auto mt-5 flex aspect-auto w-full max-w-[440px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/20 bg-[linear-gradient(145deg,#274575_0%,#1B2E51_48%,#111D34_100%)] p-4 text-white shadow-[0_24px_48px_rgba(23,36,61,0.28)] sm:aspect-[440/300] sm:p-5"
             >
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#6E91CB]/10 blur-3xl"
+                className="pointer-events-none absolute -right-12 -top-20 h-52 w-52 rounded-full bg-[#7DA1DA]/20 blur-3xl"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute bottom-[-110px] left-[-80px] h-52 w-52 rounded-full border-[28px] border-[#F5B000]/5"
               />
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#F5B000]">
                     Workspace Overview
                   </p>
-                  <p className="mt-1 text-sm font-semibold tracking-wide">Your documents, in sync</p>
+                  <p className="mt-1.5 text-[15px] font-semibold tracking-[-0.01em] text-white">
+                    Your documents, in sync
+                  </p>
                 </div>
-                <span className="rounded-xl bg-[#F5B000] p-2.5 text-[#17243D] shadow-[0_4px_12px_rgba(245,176,0,0.22)]">
-                  <FileText className="h-5 w-5" />
+                <span className="flex h-11 w-11 items-center justify-center rounded-[14px] border border-white/20 bg-[#F5B000] text-[#17243D] shadow-[0_8px_18px_rgba(245,176,0,0.24)]">
+                  <FileText className="h-5 w-5" strokeWidth={2.2} />
                 </span>
               </div>
-              <div className="relative z-10 grid gap-3 sm:grid-cols-[1.08fr_0.92fr]">
-                <div className="rounded-xl border border-white/70 bg-gradient-to-br from-white to-[#F4F7FC] p-3 text-[#17243D] shadow-[0_5px_14px_rgba(7,20,43,0.12)] sm:p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="rounded-lg bg-[#17243D] p-2 text-white shadow-sm">
+              <div className="relative z-10 mt-4 grid gap-3 sm:grid-cols-[1.12fr_0.88fr]">
+                <div className="relative overflow-hidden rounded-[16px] border border-white/80 bg-gradient-to-br from-white to-[#EDF2F9] p-3.5 text-[#17243D] shadow-[0_10px_24px_rgba(7,20,43,0.16)] sm:p-4">
+                  <span
+                    aria-hidden
+                    className="absolute right-[-24px] top-[-32px] h-20 w-20 rounded-full bg-[#F5B000]/10"
+                  />
+                  <div className="relative mb-3 flex items-center justify-between gap-2">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#17243D] text-white shadow-sm">
                       <FileText className="h-4 w-4" />
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D7E9DC] bg-[#EDF7F0] px-2.5 py-1 text-[10px] font-semibold text-[#27643A]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE3D5] bg-[#EDF7F0] px-2.5 py-1 text-[9px] font-bold text-[#27643A]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#3A9A5B]" aria-hidden />
                       Approved
                     </span>
                   </div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#667085]">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#718096]">
                     Quotation
                   </p>
-                  <p className="mt-1 text-lg font-bold tracking-tight">QT-2026-084</p>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E4E9F1] pt-2">
-                    <span className="text-[9px] font-medium uppercase tracking-wide text-[#718096]">
+                  <p className="mt-1 text-[19px] font-bold tracking-[-0.03em] text-[#17243D]">
+                    QT-2026-084
+                  </p>
+                  <div className="mt-3 border-t border-[#DFE6EF] pt-2.5">
+                    <p className="text-[8px] font-bold uppercase tracking-[0.11em] text-[#8491A4]">
                       Prepared for
-                    </span>
-                    <span className="truncate text-[10px] font-semibold text-[#344563]">
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] font-bold text-[#344563]">
                       Example customer
-                    </span>
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-col gap-3">
-                  <div className="flex flex-1 items-end justify-between gap-2 rounded-xl border border-white/10 bg-[#223A63]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                    <div>
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-white/55">
+                  <div className="flex flex-1 items-end justify-between gap-2 rounded-[16px] border border-white/10 bg-white/[0.07] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+                    <div className="min-w-0">
+                      <p className="max-w-[88px] text-[8px] font-bold uppercase leading-4 tracking-[0.12em] text-white/55">
                         Documents this month
                       </p>
-                      <p className="mt-1 text-2xl font-bold tracking-tight">128</p>
+                      <p className="mt-0.5 text-[26px] font-bold leading-none tracking-[-0.04em]">128</p>
                     </div>
-                    <span className="flex h-8 items-end gap-1 border-b border-white/15 pb-0.5" aria-hidden>
-                      <i className="h-3 w-1.5 rounded-t bg-[#F5B000]" />
-                      <i className="h-4 w-1.5 rounded-t bg-[#F5B000]" />
-                      <i className="h-5 w-1.5 rounded-t bg-[#F5B000]" />
-                      <i className="h-6 w-1.5 rounded-t bg-[#F5B000]" />
-                      <i className="h-8 w-1.5 rounded-t bg-[#F5B000]" />
+                    <span className="flex h-9 items-end gap-1 border-b border-white/15 pb-0.5" aria-hidden>
+                      <i className="h-2.5 w-1.5 rounded-t-sm bg-[#F5B000]/55" />
+                      <i className="h-3.5 w-1.5 rounded-t-sm bg-[#F5B000]/65" />
+                      <i className="h-5 w-1.5 rounded-t-sm bg-[#F5B000]/80" />
+                      <i className="h-6 w-1.5 rounded-t-sm bg-[#F5B000]/90" />
+                      <i className="h-9 w-1.5 rounded-t-sm bg-[#F5B000]" />
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-[#223A63]/70 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                    <span className="shrink-0 rounded-lg bg-[#F5B000]/15 p-2 text-[#F5B000]">
+                  <div className="flex items-center gap-2.5 rounded-[16px] border border-[#F5B000]/15 bg-[#0F1B31]/35 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#F5B000]/25 bg-[#F5B000]/15 text-[#F5B000]">
                       <Check className="h-4 w-4" />
                     </span>
-                    <div>
-                      <p className="text-[10px] font-semibold">Ready when you are</p>
-                      <p className="mt-0.5 text-[9px] leading-3 text-white/55">Every record in one clear view</p>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold">Ready when you are</p>
+                      <p className="mt-1 flex items-center gap-1 text-[8px] font-medium text-white/55">
+                        <TrendingUp className="h-3 w-3 text-[#F5B000]" />
+                        Everything stays in sync
+                      </p>
                     </div>
                   </div>
                 </div>
               </div>
-              <div className="relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-white/60">
+              <div className="relative z-10 mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/8 pt-3 text-[8px] font-bold uppercase tracking-[0.1em] text-white/55">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#F5B000]" aria-hidden />
                 <span>Quotations</span>
                 <span aria-hidden>/</span>
