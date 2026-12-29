@@ -48,7 +48,8 @@ function LoginPage() {
       </AuthShell>
     );
   }
-  if (loading || accessLoading) return <Splash />;
+  if (loading) return <Splash text="Restoring your session" />;
+  if (accessLoading) return <Splash text="Checking workspace access" />;
   if (user && access?.status === "approved") {
     return <Navigate to={redirect && redirect !== "/login" ? redirect : "/"} replace />;
   }

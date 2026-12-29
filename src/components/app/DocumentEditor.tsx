@@ -89,7 +89,10 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       };
     }
   });
-  const [doc, setDoc] = useState<DocumentRecord>(localDraft.document);
+  const [doc, setDoc] = useState<DocumentRecord>({
+    ...localDraft.document,
+    pdf_template: "corporate",
+  });
   const [localDraftSavedAt, setLocalDraftSavedAt] = useState(localDraft.savedAt);
   const [localDraftReadError, setLocalDraftReadError] = useState(localDraft.error);
   const [localDraftWriteError, setLocalDraftWriteError] = useState<string | null>(null);
@@ -679,28 +682,6 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
           <span className="text-muted-foreground">No sign-in is required. Download is available, but changes are not saved and email sending is unavailable.</span>
         </div>
       )}
-
-      <Section title="Document design">
-        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Document template">
-          {([
-            ["corporate", "Template 1 · Corporate", "Default · Original navy & gold letterhead"],
-            ["minimalist", "Template 2 · 2027 Enterprise", "Modern · Executive layout, custom table & footer"],
-          ] as const).map(([value, label, description]) => (
-            <button key={value} type="button" aria-pressed={(doc.pdf_template ?? "corporate") === value}
-              onClick={() => set("pdf_template", value)}
-              className={cn("flex min-w-0 items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", (doc.pdf_template ?? "corporate") === value ? "border-primary bg-primary/5" : "bg-card hover:bg-muted")}>
-              <span aria-hidden className="flex h-14 w-10 shrink-0 flex-col gap-1 rounded-sm border bg-card p-1.5 shadow-sm">
-                <span className={cn("bg-primary", value === "corporate" ? "h-1.5" : "h-3")} /><span className="h-1 bg-accent" />
-                <span className="mt-1 h-px bg-border" /><span className="h-px bg-border" /><span className="h-px bg-border" />
-                <span className="mt-auto h-1 bg-primary" />
-              </span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-muted-foreground">{description}</span></span>
-              {(doc.pdf_template ?? "corporate") === value && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">Same logo, signature and stamp · A4 print-ready · Applied to preview, PDF and email attachment.</p>
-      </Section>
 
       <div className="animate-fade-up mb-4 flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-sm">

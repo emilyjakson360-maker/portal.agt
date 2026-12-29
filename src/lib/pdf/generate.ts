@@ -402,7 +402,51 @@ function drawInvoiceHeader(ctx: Ctx, page: PDFPage): number {
   return bottom + 8;
 }
 
-/** Template 2 uses a distinct 2027 document header while keeping the original brand artwork. */
+/** Template 2 — Premium gold and ivory letterhead. */
+function drawPremiumTopHeader(ctx: Ctx, page: PDFPage) {
+  const { settings, bold, reg, brand } = ctx;
+  const gold = rgb(0.91, 0.68, 0.22);
+  const navy = ctx.colors.navy;
+  const white = rgb(1, 1, 1);
+  const dark = rgb(0.075, 0.14, 0.23);
+  const muted = rgb(0.35, 0.39, 0.45);
+
+  rect(page, 0, 0, W, 120, white);
+  page.drawPage(brand, { x: 0, y: H - 120, width: W, height: 120 });
+
+  rect(page, 286, 0, W, 120, white);
+  rect(page, 286, 0, 290, 120, gold);
+  rect(page, 290, 0, W, 120, white);
+  rect(page, 286, 0, W, 3, gold);
+  rect(page, 286, 117, W, 120, gold);
+  rect(page, 286, 0, 289, 120, gold);
+
+  text(page, "CONTACT INFORMATION", 304, 20, bold, 8.2, navy);
+  rect(page, 304, 25, 565, 25.8, gold);
+
+  const contactX = 304;
+  const textX = 319;
+  const contacts: [string, string][] = [
+    ["OFFICE", "Office No. 101, Business Tower"],
+    ["LOCATION", settings.supplier_address || "Sharjah Media City, Sharjah - UAE"],
+    ["PHONE", "056 489 1899"],
+    ["EMAIL", "aintradegen@gmail.com"],
+    ["SALES", "sales@aingeneraltrading.com"],
+    ["WEB", "www.aingeneraltrading.com"],
+  ];
+
+  let y = 39;
+  contacts.forEach(([label, value]) => {
+    text(page, label, contactX, y, bold, 5.8, muted);
+    text(page, value, textX, y, reg, fitSize(reg, value, 7.1, W - textX - 16), dark);
+    y += 13;
+  });
+
+  rect(page, 20.2, 120, RIGHT, 198, navy);
+  rect(page, 20.2, 120, RIGHT, 123, gold);
+  rect(page, 20.2, 123, RIGHT, 198, navy);
+}
+
 function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
   const { doc, settings, reg, bold, colors: C } = ctx;
   const title =
@@ -413,20 +457,32 @@ function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
         : "TAX INVOICE";
   const white = rgb(1, 1, 1);
   const gold = rgb(0.91, 0.68, 0.22);
-  const softText = rgb(0.82, 0.87, 0.94);
+  const navy = C.navy;
+  const dark = rgb(0.075, 0.14, 0.23);
+  const muted = rgb(0.78, 0.83, 0.89);
+  const border = rgb(0.82, 0.85, 0.89);
   const start = 20.2;
+  const split = 390;
 
-  rect(page, start, 120, RIGHT, 198, C.navy);
-  rect(page, start, 120, start + 4, 198, gold);
-  text(page, "2027 BUSINESS SERIES", start + 16, 137, bold, 7.2, gold);
-  text(page, title, start + 16, 170, bold, 22, white);
-  rect(page, 365, 132, 366, 186, rgb(0.29, 0.37, 0.49));
-  text(page, "DOCUMENT NO.", 380, 143, bold, 7, softText);
-  text(page, doc.number, 380, 158, bold, fitSize(bold, doc.number, 10, RIGHT - 396), white);
-  text(page, `ISSUED  ${formatDate(doc.date)}`, 380, 182, reg, 7.5, softText);
-  rect(page, start, 198, RIGHT, 200, gold);
+  rect(page, start, 120, RIGHT, 198, navy);
+  rect(page, start, 195, RIGHT, 198, gold);
+  text(page, title, start + 15, 158, bold, 23, white);
 
-  const leftX = start + 14;
+  rect(page, split, 120, RIGHT, 198, dark);
+  rect(page, split, 120, split + 2, 198, gold);
+  text(page, "DOCUMENT NUMBER", split + 16, 140, bold, 7, muted);
+  text(
+    page,
+    clean(doc.number).trim(),
+    split + 16,
+    161,
+    bold,
+    fitSize(bold, clean(doc.number).trim(), 13, RIGHT - split - 28),
+    white,
+  );
+  text(page, `ISSUED: ${formatDate(doc.date)}`, split + 16, 182, reg, 7.2, muted);
+
+  const leftX = start + 13;
   const rightX = 322;
   const colW = 244;
   const leftLines: [string, boolean][] = [];
@@ -485,44 +541,52 @@ function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
       0,
     );
   const cardTop = 210;
-  const contentTop = 244;
+  const contentTop = 247;
   const cardBottom = Math.max(
-    258,
-    contentTop + Math.max(measure(leftLines), measure(rightLines)) + 11,
+    265,
+    contentTop + Math.max(measure(leftLines), measure(rightLines)) + 12,
   );
-  frame(page, start, cardTop, 290, cardBottom, C.border, 0.9);
-  frame(page, 308, cardTop, RIGHT, cardBottom, C.border, 0.9);
-  rect(page, start, cardTop, 290, cardTop + 32, gold);
-  rect(page, 308, cardTop, RIGHT, cardTop + 32, gold);
-  page.drawCircle({ x: leftX + 7, y: H - cardTop - 16, size: 5.5, borderColor: C.navy, borderWidth: 1.2, opacity: 0 });
-  rect(page, leftX + 2, cardTop + 21, leftX + 12, cardTop + 27, C.navy);
-  rect(page, leftX + 5, cardTop + 13, leftX + 9, cardTop + 20, C.navy);
+
+  frame(page, start, cardTop, 290, cardBottom, border, 0.9);
+  frame(page, 308, cardTop, RIGHT, cardBottom, border, 0.9);
+  rect(page, start, cardTop, 290, cardTop + 31, gold);
+  rect(page, 308, cardTop, RIGHT, cardTop + 31, gold);
+
   text(
     page,
     doc.type === "tax_invoice" ? "SUPPLIER" : "CUSTOMER",
-    leftX + 20,
+    leftX,
     cardTop + 20,
     bold,
-    11,
-    C.navy,
+    10.5,
+    dark,
   );
   text(
     page,
     doc.type === "tax_invoice" ? "BILL TO" : "DOCUMENT DETAILS",
-    rightX + 10,
+    rightX,
     cardTop + 20,
     bold,
     10,
-    C.navy,
+    dark,
   );
 
   const drawLines = (lines: [string, boolean][], x: number) => {
     let y = contentTop;
     for (const [value, strong] of lines) {
       const font = strong ? bold : reg;
-      const size = strong ? 9 : 8;
-      for (const line of wrap(font, value, size, colW).filter(Boolean)) {
-        text(page, line, x, y, font, size, C.text);
+      const size = strong ? 8.8 : 7.8;
+      const wrapped = wrap(font, value, size, colW).filter(Boolean);
+      for (const line of wrapped) {
+        text(
+          page,
+          line,
+          x,
+          y,
+          font,
+          fitSize(font, line, size, colW),
+          strong ? dark : C.text,
+        );
         y += 11.5;
       }
       y += 2;
@@ -540,13 +604,33 @@ function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
       const innerX = start + 12;
       const innerW = RIGHT - start - 24;
       const itemW = innerW / populatedInfo.length;
-      rect(page, start, refTop, RIGHT, refBottom, C.light);
+
+      rect(page, start, refTop, RIGHT, refBottom, rgb(0.97, 0.96, 0.92));
       rect(page, start, refTop, RIGHT, refTop + 2, gold);
+
       populatedInfo.forEach(([label, value], index) => {
         const x = innerX + itemW * index;
-        if (index > 0) rect(page, x - 6, refTop + 9, x - 5.2, refBottom - 6, C.border);
-        text(page, label.replace(/:$/, "").toUpperCase(), x, refTop + 15, bold, 6.8, C.navy);
-        text(page, value, x, refTop + 30, bold, fitSize(bold, value, 9, itemW - 14), C.text);
+        if (index > 0) {
+          rect(page, x - 6, refTop + 9, x - 5.2, refBottom - 6, border);
+        }
+        text(
+          page,
+          label.replace(/:$/, "").toUpperCase(),
+          x,
+          refTop + 15,
+          bold,
+          6.8,
+          navy,
+        );
+        text(
+          page,
+          value,
+          x,
+          refTop + 30,
+          bold,
+          fitSize(bold, value, 9, itemW - 14),
+          dark,
+        );
       });
       y = refBottom + 12;
     }
@@ -628,9 +712,9 @@ function drawPageFrame(ctx: Ctx, page: PDFPage, first: boolean): number {
     return CONT_TOP;
   }
   if (premium) {
-    page.drawPage(ctx.brand, { x: 0, y: H - 120, width: W, height: 120 });
+    drawPremiumTopHeader(ctx, page);
+    if (ctx.logoImage) drawCompanyLogo(ctx, page);
     const top = drawPremiumCorporateHeader(ctx, page);
-    drawCompanyLogo(ctx, page);
     return top;
   }
   page.drawPage(ctx.bg, { x: 0, y: 0, width: W, height: H });
@@ -985,10 +1069,8 @@ export async function generateDocumentPdf(
     embedImage(settings.company_signature_data),
     embedImage(settings.company_stamp_data),
   ]);
-  const regularFont =
-    doc.pdf_template === "minimalist" ? (assets.enterpriseRegular ?? assets.regular) : assets.regular;
-  const boldFont =
-    doc.pdf_template === "minimalist" ? (assets.enterpriseBold ?? assets.bold) : assets.bold;
+  const regularFont = assets.regular;
+  const boldFont = assets.bold;
   const [reg, bold] = await Promise.all([
     pdf.embedFont(regularFont, { subset: true }),
     pdf.embedFont(boldFont, { subset: true }),

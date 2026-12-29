@@ -24,7 +24,8 @@ export const Route = createFileRoute('/ain-control-access')({
 function OwnerAccessPage() {
   const { user, loading, access, accessLoading } = useAccount();
   const signOut = useSignOut();
-  if (loading || accessLoading) return <Splash />;
+  if (loading) return <Splash text="Restoring your session" />;
+  if (accessLoading) return <Splash text="Checking workspace access" />;
   if (!user) return <AuthShell><div className="mb-5"><h1 className="text-xl font-semibold text-foreground">Control access</h1><p className="mt-1 text-sm text-muted-foreground">Sign in with the owner account.</p></div><AccountForm allowSignup={false} returnPath="/ain-control-access" /></AuthShell>;
   if (!access?.isOwner) {
     const inner = <div className="space-y-4 text-center"><h1 className="text-xl font-semibold text-foreground">No access</h1><p className="text-sm text-muted-foreground">This account cannot open this page.</p><div className="flex justify-center gap-2">{access?.status === 'approved' && <Button asChild variant="outline"><Link to="/">Go to dashboard</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></div></div>;

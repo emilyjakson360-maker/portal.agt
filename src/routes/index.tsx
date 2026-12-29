@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { ProfitLossChart } from "@/components/app/ProfitLossChart";
 import { ProfitLossSummaryCards } from "@/components/app/ProfitLossSummaryCards";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useProfitLossRecords } from "@/lib/profit-loss-queries";
 import {
   defaultProfitLossMonth,
@@ -108,17 +107,18 @@ function Dashboard() {
               <Building2 className="h-4 w-4 text-primary" />
               Company-wide records
             </div>
-            <label className="relative">
+            <label className="relative flex h-10 w-44 cursor-pointer items-center gap-2 rounded-xl border border-border/70 bg-card px-3 text-sm font-medium text-foreground shadow-sm">
+              <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
+              <span className="truncate">{formatMonth(selectedMonth)}</span>
               <span className="sr-only">Dashboard month and year</span>
-              <CalendarDays className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
+              <input
                 type="month"
                 aria-label="Dashboard month and year"
                 value={selectedMonth}
                 onChange={(event) => {
                   if (event.target.value) void navigate({ search: { month: event.target.value } });
                 }}
-                className="h-10 w-44 rounded-xl border-border/70 bg-card pl-9 shadow-sm"
+                className="absolute inset-0 cursor-pointer opacity-0"
               />
             </label>
             <Button asChild variant="brand" className="h-10 rounded-xl px-4 shadow-sm">

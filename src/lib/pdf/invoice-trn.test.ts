@@ -110,13 +110,13 @@ describe.each(["corporate", "minimalist"] as const)("%s document PDFs", (templat
     expect(first).toContain("Description / Specification");
     if (type === "tax_invoice") {
       expect(first).toContain("TAX INVOICE");
-      expect(first).toContain("Supplier:");
+      expect(first).toMatch(/supplier/i);
       expect(first).toContain(OUR_TRN);
     }
     const title = type === "quotation" ? "QUOTATION" : type === "delivery_note" ? "DELIVERY NOTE" : "TAX INVOICE";
     expect(second).toContain(title);
     expect(pages[2] ?? "").toContain(title);
-    expect(second).not.toContain("Supplier:");
+    expect(second).not.toMatch(/supplier/i);
     expect(second).not.toContain(OUR_TRN);
     expect(second).not.toContain("Invoice No.");
     expect(second).not.toContain("Delivery Note No.");

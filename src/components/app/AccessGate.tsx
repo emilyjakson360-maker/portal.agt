@@ -173,21 +173,21 @@ export function AuthShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function Splash() {
+export function Splash({ text = "Loading workspace" }: { text?: string }) {
   return (
     <main
-      className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#F5F6F8]"
+      className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#F5B000]"
       role="status"
       aria-live="polite"
-      aria-label="Loading AIN General Trading workspace"
+      aria-label={`${text} - AIN General Trading workspace`}
     >
       <div
         aria-hidden
-        className="absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[#F5B000]/20 blur-3xl"
+        className="absolute -left-32 -top-32 h-80 w-80 rounded-full bg-white/20 blur-3xl"
       />
       <div
         aria-hidden
-        className="absolute -bottom-40 -right-36 h-96 w-96 rounded-full bg-[#1B2E51]/10 blur-3xl"
+        className="absolute -bottom-40 -right-36 h-96 w-96 rounded-full bg-[#17243D]/10 blur-3xl"
       />
 
       <div className="relative z-10 flex flex-col items-center px-6 text-center">
@@ -202,7 +202,8 @@ export function Splash() {
               cy="160"
               r="145"
               fill="none"
-              stroke="#E0E4EA"
+              stroke="#FFFFFF"
+              strokeOpacity="0.42"
               strokeWidth="7"
             />
             <circle
@@ -210,7 +211,7 @@ export function Splash() {
               cy="160"
               r="145"
               fill="none"
-              stroke="#F5B000"
+              stroke="#17243D"
               strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray="620 911"
@@ -227,10 +228,10 @@ export function Splash() {
         </div>
 
         <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em] text-[#17243D]">
-          Loading workspace
+          {text}
         </p>
-        <div className="mt-3 h-1 w-32 overflow-hidden rounded-full bg-[#DCE1E8]">
-          <div className="h-full w-1/2 rounded-full bg-[#F5B000] animate-[loading-slide_1.4s_ease-in-out_infinite]" />
+        <div className="mt-3 h-1 w-32 overflow-hidden rounded-full bg-[#17243D]/20">
+          <div className="h-full w-1/2 rounded-full bg-[#17243D] animate-[loading-slide_1.4s_ease-in-out_infinite]" />
         </div>
       </div>
 
@@ -316,7 +317,8 @@ export function AppGate({ children }: { children: ReactNode }) {
     );
   }
   if (open && !(user && approved)) return <Outlet />;
-  if (loading || accessLoading) return <Splash />;
+  if (loading) return <Splash text="Restoring your session" />;
+  if (accessLoading) return <Splash text="Checking workspace access" />;
   if (!user) return <Navigate to="/login" search={{ mode: "signin", redirect: path }} replace />;
   if (!approved)
     return (
