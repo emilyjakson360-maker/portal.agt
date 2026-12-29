@@ -207,7 +207,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       if (saved.type === "tax_invoice" && userId) {
         try {
           await syncTaxInvoiceProfitLoss(saved);
-          await queryClient.invalidateQueries({ queryKey: ["profit-loss"] });
+          await queryClient.invalidateQueries({ queryKey: ["profit-loss-records"] });
         } catch (e) {
           toast.message(`Invoice saved, but Profit & Loss sync failed: ${e instanceof Error ? e.message : "Unknown error"}`);
         }

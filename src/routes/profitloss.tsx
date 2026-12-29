@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BarChart3, CalendarDays, Plus, Search, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ProfitLossChart } from "@/components/app/ProfitLossChart";
 import { ProfitLossRecordDialog } from "@/components/app/ProfitLossRecordDialog";
@@ -18,17 +18,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useDeleteProfitLossRecord, useProfitLossRecords } from "@/lib/profit-loss-queries";
 import {
+  calculateRecord,
   currentMonthKey,
   filterProfitLossByPeriod,
   formatMonth,
+  formatMoney,
+  formatPercent,
   searchProfitLossRecords,
   summarizeProfitLoss,
   type ProfitLossRecord,
 } from "@/lib/profit-loss";
+import { formatDate } from "@/lib/calc";
 
-type ProfitLossSearch = { month?: string; q?: string };
+type ProfitLossSearch = { month?: string; q?: string; highlight?: string };
 
 export const Route = createFileRoute("/profitloss")({
   ssr: false,
@@ -41,6 +53,7 @@ export const Route = createFileRoute("/profitloss")({
       result.month = search["month"];
     }
     if (typeof search["q"] === "string") result.q = search["q"];
+    if (typeof search["highlight"] === "string") result.highlight = search["highlight"];
     return result;
   },
   head: () => ({
@@ -67,13 +80,25 @@ export const Route = createFileRoute("/profitloss")({
 function ProfitLossPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/profitloss" });
-  const selectedPeriod = search.month ?? currentMonthKey();
+  const selectedPeriod = search.month ?? "all";
   const query = search.q ?? "";
   const { data: records = [], isLoading, isError, error } = useProfitLossRecords();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<ProfitLossRecord | null>(null);
+  const [viewing, setViewing] = useState<ProfitLossRecord | null>(null);
   const [deleting, setDeleting] = useState<ProfitLossRecord | null>(null);
   const deleteRecord = useDeleteProfitLossRecord();
+  useEffect(() => {
+    if (!search.highlight || isLoading) return;
+    const timer = window.setTimeout(() => {
+      const row = document.getElementById(`profit-record-${search.highlight}`);
+      if (!row) return;
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.add("ring-2", "ring-brand", "ring-offset-2");
+      window.setTimeout(() => row.classList.remove("ring-2", "ring-brand", "ring-offset-2"), 2400);
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [search.highlight, isLoading, records]);
 
   const periodRecords = useMemo(
     () => filterProfitLossByPeriod(records, selectedPeriod),
@@ -294,6 +319,7 @@ function ProfitLossPage() {
                 onDelete={setDeleting}
                 onAdd={openNew}
                 hasAnyRecords={records.length > 0}
+                onView={setViewing}
               />
             )}
           </section>
@@ -301,6 +327,96 @@ function ProfitLossPage() {
       )}
 
       <ProfitLossRecordDialog open={editorOpen} onOpenChange={setEditorOpen} record={editing} />
+
+      <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
+        {viewing && (() => {
+          const calculation = calculateRecord(viewing);
+          return (
+            <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-2xl p-0 sm:max-w-2xl">
+              <div className="border-b bg-hero px-6 py-5 pr-12 text-primary-foreground">
+                <DialogHeader>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">
+                    Invoice details
+                  </p>
+                  <DialogTitle className="text-xl text-primary-foreground">
+                    {viewing.invoice_number}
+                  </DialogTitle>
+                  <DialogDescription className="text-primary-foreground/70">
+                    Profit &amp; Loss record · {formatDate(viewing.invoice_date)}
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+
+              <div className="space-y-5 p-6">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border bg-surface/50 p-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</p>
+                    <p className="mt-1.5 font-semibold text-foreground">{viewing.customer_name}</p>
+                  </div>
+                  <div className="rounded-xl border bg-surface/50 p-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Purchase order</p>
+                    <p className="mt-1.5 font-semibold text-foreground">{viewing.po_number || "—"}</p>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border">
+                  <div className="grid grid-cols-2 border-b bg-card sm:grid-cols-4">
+                    {[
+                      ["Invoice amount", formatMoney(viewing.invoice_amount)],
+                      ["Cost before VAT", formatMoney(calculation.subtotal)],
+                      ["Cost VAT (5%)", formatMoney(calculation.vat)],
+                      ["Total cost", formatMoney(calculation.totalCost)],
+                    ].map(([label, value]) => (
+                      <div key={label} className="border-b border-r p-4 last:border-r-0 sm:border-b-0">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+                        <p className="mt-1.5 text-sm font-bold tabular text-foreground">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2">
+                    <div className="border-r p-4">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Profit / Loss</p>
+                      <p className={`mt-1.5 text-lg font-bold tabular ${calculation.profit < 0 ? "text-destructive" : "text-success"}`}>
+                        {formatMoney(calculation.profit)}
+                      </p>
+                    </div>
+                    <div className="p-4">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Profit margin</p>
+                      <p className="mt-1.5 text-lg font-bold tabular text-foreground">{formatPercent(calculation.margin)}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  {viewing.costs.map((cost, index) => (
+                    <div key={index} className="rounded-lg border bg-card p-3">
+                      <p className="text-[10px] font-medium text-muted-foreground">Cost {index + 1}</p>
+                      <p className="mt-1 font-semibold tabular text-foreground">{formatMoney(cost)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <DialogFooter className="border-t bg-surface/50 px-6 py-4">
+                <Button type="button" variant="outline" onClick={() => setViewing(null)}>
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  variant="brand"
+                  onClick={() => {
+                    setEditing(viewing);
+                    setViewing(null);
+                    setEditorOpen(true);
+                  }}
+                >
+                  Edit record
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          );
+        })()}
+      </Dialog>
 
       <AlertDialog
         open={deleting !== null}

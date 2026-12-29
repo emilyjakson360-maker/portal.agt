@@ -11,7 +11,7 @@ import { ProfitLossSummaryCards } from "@/components/app/ProfitLossSummaryCards"
 import { Button } from "@/components/ui/button";
 import { useProfitLossRecords } from "@/lib/profit-loss-queries";
 import {
-  defaultProfitLossMonth,
+  currentMonthKey,
   filterProfitLossByPeriod,
   formatMonth,
   summarizeProfitLoss,
@@ -20,8 +20,10 @@ import {
 type DashboardSearch = { month?: string };
 
 function shiftMonth(month: string, offset: number): string {
-  const [, yearText, monthText] = /^(\d{4})-(\d{2})$/.exec(month) ?? [];
-  if (!yearText || !monthText) throw new Error("Dashboard month must use YYYY-MM format.");
+  const normalizedMonth =
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : currentMonthKey();
+  const [, yearText, monthText] = /^(\d{4})-(\d{2})$/.exec(normalizedMonth) ?? [];
+  if (!yearText || !monthText) return currentMonthKey();
   const year = Number(yearText);
   const monthNumber = Number(monthText);
   const shifted = new Date(Date.UTC(year, monthNumber - 1 + offset, 1));
@@ -32,7 +34,10 @@ export const Route = createFileRoute("/")({
   ssr: false,
   validateSearch: (search): DashboardSearch => {
     const month = search["month"];
-    return typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { month } : {};
+      return typeof month === "string" &&
+        (month === "all" || /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+        ? { month }
+        : {};
   },
   head: () => ({
     meta: [
@@ -64,13 +69,22 @@ function Dashboard() {
     error,
     refresh,
   } = useProfitLossRecords();
-  const selectedMonth = search.month ?? defaultProfitLossMonth(records);
+  const selectedMonth = search.month ?? "all";
+  const comparisonMonth = selectedMonth === "all" ? currentMonthKey() : selectedMonth;
+  const availableMonths = useMemo(
+    () =>
+      [...new Set([
+        currentMonthKey(),
+        ...records.map((record) => record.invoice_date.slice(0, 7)),
+      ])].sort((a, b) => b.localeCompare(a)),
+    [records],
+  );
   const periodRecords = useMemo(
     () => filterProfitLossByPeriod(records, selectedMonth),
     [records, selectedMonth],
   );
   const summary = useMemo(() => summarizeProfitLoss(periodRecords), [periodRecords]);
-  const previousMonth = shiftMonth(selectedMonth, -1);
+  const previousMonth = shiftMonth(comparisonMonth, -1);
   const previousSummary = useMemo(
     () => summarizeProfitLoss(filterProfitLossByPeriod(records, previousMonth)),
     [records, previousMonth],
@@ -78,10 +92,10 @@ function Dashboard() {
   const trendSummaries = useMemo(
     () =>
       Array.from({ length: 6 }, (_, index) => {
-        const month = shiftMonth(selectedMonth, index - 5);
+        const month = shiftMonth(comparisonMonth, index - 5);
         return summarizeProfitLoss(filterProfitLossByPeriod(records, month));
       }),
-    [records, selectedMonth],
+    [records, comparisonMonth],
   );
 
   return (
@@ -89,7 +103,11 @@ function Dashboard() {
       <PageHeader
         eyebrow="Financial overview"
         title="Profit & Margin Analytics"
-        description={`Monthly overview for ${formatMonth(selectedMonth)}. Values are calculated from your standalone Profit & Loss records.`}
+        description={
+          selectedMonth === "all"
+            ? "All Time overview. Values are calculated from your standalone Profit & Loss records."
+            : `Monthly overview for ${formatMonth(selectedMonth)}. Values are calculated from your standalone Profit & Loss records.`
+        }
         actions={
           <>
             <Button
@@ -110,16 +128,24 @@ function Dashboard() {
             <label className="relative flex h-10 w-44 cursor-pointer items-center gap-2 rounded-xl border border-border/70 bg-card px-3 text-sm font-medium text-foreground shadow-sm">
               <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
               <span className="truncate">{formatMonth(selectedMonth)}</span>
-              <span className="sr-only">Dashboard month and year</span>
-              <input
-                type="month"
-                aria-label="Dashboard month and year"
+              <span className="sr-only">Dashboard reporting period</span>
+              <select
+                aria-label="Dashboard reporting period"
                 value={selectedMonth}
                 onChange={(event) => {
-                  if (event.target.value) void navigate({ search: { month: event.target.value } });
+                  void navigate({
+                    search: { month: event.target.value === "all" ? "all" : event.target.value },
+                  });
                 }}
                 className="absolute inset-0 cursor-pointer opacity-0"
-              />
+              >
+                <option value="all">All Time</option>
+                {availableMonths.map((month) => (
+                  <option key={month} value={month}>
+                    {formatMonth(month)}
+                  </option>
+                ))}
+              </select>
             </label>
             <Button asChild variant="brand" className="h-10 rounded-xl px-4 shadow-sm">
               <Link to="/profitloss" search={{ month: selectedMonth }}>

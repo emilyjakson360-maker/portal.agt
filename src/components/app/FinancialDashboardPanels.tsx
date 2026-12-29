@@ -13,6 +13,7 @@ import {
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import {
   calculateRecord,
+  currentMonthKey,
   filterProfitLossByPeriod,
   formatMoney,
   formatMonth,
@@ -30,8 +31,10 @@ const tooltipStyle = {
 };
 
 function monthKeys(endMonth: string, count: number): string[] {
-  const [, yearText, monthText] = /^(\d{4})-(\d{2})$/.exec(endMonth) ?? [];
-  if (!yearText || !monthText) throw new Error("Dashboard month must use YYYY-MM format.");
+  const normalizedMonth =
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(endMonth) ? endMonth : currentMonthKey();
+  const [, yearText, monthText] = /^(\d{4})-(\d{2})$/.exec(normalizedMonth) ?? [];
+  if (!yearText || !monthText) return [];
   const year = Number(yearText);
   const month = Number(monthText);
   return Array.from({ length: count }, (_, index) => {

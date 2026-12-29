@@ -15,8 +15,22 @@ import { formatDate, formatMoney } from '@/lib/calc';
 
 export function DocumentHistory() {
   const account = useAccount(); const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['cloud-history', account.user?.id], queryFn: cloudHistory, enabled: !!account.user, refetchInterval: 60000, refetchOnWindowFocus: true });
-  const publicQuery = useQuery({ queryKey: ['public-document-history'], queryFn: publicDocumentHistory, enabled: !account.loading && !account.user, refetchOnWindowFocus: true });
+  const q = useQuery({
+    queryKey: ['cloud-history', account.user?.id],
+    queryFn: cloudHistory,
+    enabled: !!account.user,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const publicQuery = useQuery({
+    queryKey: ['public-document-history'],
+    queryFn: publicDocumentHistory,
+    enabled: !account.loading && !account.user,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   const local = useQuery({ queryKey: ['local-document-history'], queryFn: listLocalDocuments });
   const [type, setType] = useState<'tax_invoice' | 'delivery_note'>('tax_invoice');
   const [search, setSearch] = useState(''); const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [order, setOrder] = useState('newest'); const [copying, setCopying] = useState(false);

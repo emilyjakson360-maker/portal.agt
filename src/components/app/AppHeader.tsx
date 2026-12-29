@@ -31,6 +31,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/app/theme-context";
 import { toast } from "sonner";
+import { countUnreadActivities, listRecentWorkspaceActivity, type RecentActivity } from "@/lib/recent-activity";
+import { useDocuments, useCustomers } from "@/lib/queries";
+import { useProfitLossRecords } from "@/lib/profit-loss-queries";
 
 const pageTitles: Record<string, string> = {
   "/": "Dashboard",
@@ -223,8 +226,59 @@ function Clock() {
   );
 }
 
-function QuickSearch({ onNavigate }: { onNavigate: (path: HeaderPath) => void }) {
+type SearchNavigation = {
+  path: HeaderPath | "/documents/$id";
+  params?: { id: string };
+  search?: Record<string, string>;
+};
+
+function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation) => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { data: documents = [] } = useDocuments(open);
+  const { data: customers = [] } = useCustomers();
+  const { data: profitRecords = [] } = useProfitLossRecords();
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchingDocuments = normalizedQuery
+    ? documents
+        .filter((document) =>
+          [
+            document.number,
+            document.customer.company_name,
+            document.reference,
+            document.quotation_ref,
+            document.customer.contact_person,
+          ]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedQuery)),
+        )
+        .slice(0, 8)
+    : [];
+  const matchingProfitRecords = normalizedQuery
+    ? profitRecords
+        .filter((record) =>
+          [record.invoice_number, record.customer_name, record.po_number]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedQuery)),
+        )
+        .slice(0, 8)
+    : [];
+  const matchingCustomers = normalizedQuery
+    ? customers
+        .filter((customer) =>
+          [customer.company_name, customer.contact_person, customer.phone, customer.email, customer.trn]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(normalizedQuery)),
+        )
+        .slice(0, 8)
+    : [];
+
+  function closeAndNavigate(navigation: SearchNavigation) {
+    setOpen(false);
+    setQuery("");
+    onNavigate(navigation);
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -252,52 +306,126 @@ function QuickSearch({ onNavigate }: { onNavigate: (path: HeaderPath) => void })
           Ctrl K
         </kbd>
       </button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search pages and actions…" />
+      <CommandDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen);
+          if (!nextOpen) setQuery("");
+        }}
+      >
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Search invoices, documents, customers, pages…"
+        />
         <CommandList>
-          <CommandEmpty>No matching pages found.</CommandEmpty>
+          <CommandEmpty>No matching results found.</CommandEmpty>
           <CommandGroup heading="Go to">
             <CommandItem
               onSelect={() => {
-                setOpen(false);
-                onNavigate("/");
+                closeAndNavigate({ path: "/" });
               }}
             >
               Dashboard
             </CommandItem>
             <CommandItem
               onSelect={() => {
-                setOpen(false);
-                onNavigate("/profitloss");
+                closeAndNavigate({ path: "/profitloss", search: { month: "all" } });
               }}
             >
               Profit &amp; Loss
             </CommandItem>
             <CommandItem
               onSelect={() => {
-                setOpen(false);
-                onNavigate("/documents");
+                closeAndNavigate({ path: "/documents" });
               }}
             >
               All Documents
             </CommandItem>
             <CommandItem
               onSelect={() => {
-                setOpen(false);
-                onNavigate("/customers");
+                closeAndNavigate({ path: "/customers" });
               }}
             >
               Customers
             </CommandItem>
             <CommandItem
               onSelect={() => {
-                setOpen(false);
-                onNavigate("/settings");
+                closeAndNavigate({ path: "/settings" });
               }}
             >
               Company Settings
             </CommandItem>
           </CommandGroup>
+          {normalizedQuery && matchingProfitRecords.length > 0 && (
+            <CommandGroup heading="Invoices in Profit &amp; Loss">
+              {matchingProfitRecords.map((record) => (
+                <CommandItem
+                  key={`profit-${record.id}`}
+                  value={`${record.invoice_number} ${record.customer_name} ${record.po_number}`}
+                  onSelect={() =>
+                    closeAndNavigate({
+                      path: "/profitloss",
+                      search: { month: "all", q: record.invoice_number, highlight: record.id },
+                    })
+                  }
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{record.invoice_number}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {record.customer_name}
+                    </span>
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {normalizedQuery && matchingDocuments.length > 0 && (
+            <CommandGroup heading="Documents">
+              {matchingDocuments.map((document) => (
+                <CommandItem
+                  key={`document-${document.id}`}
+                  value={`${document.number} ${document.customer.company_name} ${document.type}`}
+                  onSelect={() =>
+                    closeAndNavigate({
+                      path: "/documents/$id",
+                      params: { id: document.id },
+                    })
+                  }
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{document.number}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {document.customer.company_name || "Unnamed customer"}
+                    </span>
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {normalizedQuery && matchingCustomers.length > 0 && (
+            <CommandGroup heading="Customers">
+              {matchingCustomers.map((customer) => (
+                <CommandItem
+                  key={`customer-${customer.id}`}
+                  value={`${customer.company_name} ${customer.contact_person} ${customer.phone} ${customer.email}`}
+                  onSelect={() =>
+                    closeAndNavigate({
+                      path: "/customers",
+                      search: { highlight: customer.id },
+                    })
+                  }
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{customer.company_name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[customer.contact_person, customer.phone].filter(Boolean).join(" · ") || "Saved customer"}
+                    </span>
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
         </CommandList>
       </CommandDialog>
     </>
@@ -305,10 +433,77 @@ function QuickSearch({ onNavigate }: { onNavigate: (path: HeaderPath) => void })
 }
 
 function NotificationsMenu() {
-  const unreadCount = 5;
+  const { user } = useAccount();
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [lastSeen, setLastSeen] = useState<string | null>(() =>
+    typeof window !== "undefined" && user?.id
+      ? window.localStorage.getItem(`ain.notifications.last-seen:${user.id}`)
+      : null,
+  );
+
+  useEffect(() => {
+    if (!user) {
+      setActivities([]);
+      setLastSeen(null);
+      return;
+    }
+    const key = `ain.notifications.last-seen:${user.id}`;
+    setLastSeen(typeof window !== "undefined" ? window.localStorage.getItem(key) : null);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const controller = new AbortController();
+
+    async function load() {
+      setLoading(true);
+      try {
+        const items = await listRecentWorkspaceActivity(controller.signal);
+        if (active) setActivities(items);
+      } catch (error) {
+        if (active) {
+          console.error("Could not load workspace activity:", error);
+          setActivities([]);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
+    const timer = window.setInterval(() => void load(), 30000);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [user?.id]);
+
+  const unreadCount = countUnreadActivities(activities, lastSeen);
+
+  function markAsRead() {
+    if (!user) return;
+    const seenAt = new Date().toISOString();
+    window.localStorage.setItem(`ain.notifications.last-seen:${user.id}`, seenAt);
+    setLastSeen(seenAt);
+  }
+
+  function relativeTime(value: string): string {
+    const elapsed = Date.now() - Date.parse(value);
+    if (!Number.isFinite(elapsed) || elapsed < 0) return "Just now";
+    const minutes = Math.floor(elapsed / 60000);
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return days < 7 ? `${days}d ago` : new Date(value).toLocaleDateString();
+  }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => { if (open) markAsRead(); }}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -324,10 +519,33 @@ function NotificationsMenu() {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="w-[340px] p-0">
+        <DropdownMenuLabel className="px-3 py-3">Recent workspace activity</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <p className="px-2 py-4 text-center text-sm text-muted-foreground">You’re all caught up.</p>
+        {loading && activities.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading activity…</p>
+        ) : activities.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">No recent activity.</p>
+        ) : (
+          <div className="max-h-96 overflow-y-auto py-1">
+            {activities.map((item) => (
+              <DropdownMenuItem key={item.id} asChild className="cursor-pointer px-3 py-2">
+                <Link to={item.href} className="flex items-start gap-3">
+                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#EF3B57]" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium leading-tight">
+                      {item.action}: {item.subject}
+                    </span>
+                    {item.detail && (
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.detail}</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">{relativeTime(item.occurredAt)}</span>
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </div>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -429,8 +647,20 @@ export function AppHeader() {
   const pageTitle =
     pageTitles[path] ?? (path.startsWith("/create/") ? "Create document" : "AIN Documents");
 
-  function navigateTo(path: HeaderPath) {
-    void navigate({ to: path });
+  function navigateTo(navigation: SearchNavigation) {
+    if (navigation.path === "/documents/$id" && navigation.params) {
+      void navigate({ to: "/documents/$id", params: navigation.params });
+      return;
+    }
+    if (navigation.path === "/profitloss") {
+      void navigate({ to: "/profitloss", search: navigation.search as { month?: string; q?: string; highlight?: string } });
+      return;
+    }
+    if (navigation.path === "/customers") {
+      void navigate({ to: "/customers", search: navigation.search as { highlight?: string } });
+      return;
+    }
+    void navigate({ to: navigation.path });
   }
 
   return (

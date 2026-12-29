@@ -15,12 +15,14 @@ export function ProfitLossRecordsTable({
   onDelete,
   onAdd,
   hasAnyRecords,
+  onView,
 }: {
   records: ProfitLossRecord[];
   onEdit: (record: ProfitLossRecord) => void;
   onDelete: (record: ProfitLossRecord) => void;
   onAdd: () => void;
   hasAnyRecords: boolean;
+  onView: (record: ProfitLossRecord) => void;
 }) {
   if (records.length === 0) {
     return (
@@ -69,10 +71,18 @@ export function ProfitLossRecordsTable({
             return (
               <tr
                 key={record.id}
+                id={`profit-record-${record.id}`}
                 className="bg-card transition-colors duration-150 hover:bg-accent/40"
               >
                 <td className="whitespace-nowrap px-4 py-3 font-semibold text-primary">
-                  {record.invoice_number}
+                  <button
+                    type="button"
+                    className="rounded text-left underline-offset-4 transition-colors hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => onView(record)}
+                    aria-label={`View details for ${record.invoice_number}`}
+                  >
+                    {record.invoice_number}
+                  </button>
                 </td>
                 <td className="tabular whitespace-nowrap px-3 py-3 text-muted-foreground">
                   {formatDate(record.invoice_date)}
