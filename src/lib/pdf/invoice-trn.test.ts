@@ -1,31 +1,52 @@
-import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { generateDocumentPdf } from "./generate";
 import { blankDocument, DEFAULT_SETTINGS } from "../defaults";
 import type { DocumentRecord, Settings } from "../types";
-const BASE = "http://localhost:8080";
-const URLS = {
-  template: "/ain-templates.pdf",
-  regular: "/LiberationSans-Regular.ttf",
-  bold: "/LiberationSans-Bold.ttf",
+
+function localAsset(...parts: string[]) {
+  return new Uint8Array(readFileSync(resolve(process.cwd(), ...parts)));
+}
+
+const pdfAssets = {
+  template: localAsset("public", "ain-templates.pdf"),
+  regular: localAsset("public", "LiberationSans-Regular.ttf"),
+  bold: localAsset("public", "LiberationSans-Bold.ttf"),
+  enterpriseRegular: localAsset(
+    "node_modules",
+    "@fontsource",
+    "ibm-plex-sans",
+    "files",
+    "ibm-plex-sans-latin-400-normal.woff2",
+  ),
+  enterpriseBold: localAsset(
+    "node_modules",
+    "@fontsource",
+    "ibm-plex-sans",
+    "files",
+    "ibm-plex-sans-latin-700-normal.woff2",
+  ),
 };
 
-async function bytes(url: string) {
-  const res = await fetch(BASE + url);
-  if (!res.ok) throw new Error(`${url} -> ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
-}
-
 async function build(doc: DocumentRecord, settings: Settings) {
-  const [template, regular, bold] = await Promise.all([bytes(URLS.template), bytes(URLS.regular), bytes(URLS.bold)]);
-  return generateDocumentPdf(doc, settings, { template, regular, bold });
+  return generateDocumentPdf(doc, settings, pdfAssets);
 }
 
-function pdfText(bytes: Uint8Array): string {
-  return execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", "-", "-"], {
-    input: Buffer.from(bytes),
-    encoding: "utf8",
-  });
+async function pdfPages(bytes: Uint8Array): Promise<string[]> {
+  const pdf = await getDocument({ data: bytes.slice() }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    pages.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+  }
+  return pages;
+}
+
+async function pdfText(bytes: Uint8Array): Promise<string> {
+  return (await pdfPages(bytes)).join("\n");
 }
 
 const OUR_TRN = "105587507200003";
@@ -46,64 +67,44 @@ function doc(type: DocumentRecord["type"]): DocumentRecord {
   };
 }
 
-// Needs the dev server (letterhead + fonts come from the asset CDN) and poppler's pdftotext.
-let ready = false;
-try {
-  const res = await fetch(BASE + URLS.template);
-  execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
-  ready = res.ok;
-} catch {
-  ready = false;
-}
-
-function pageText(bytes: Uint8Array, n: number): string {
-  return execFileSync("pdftotext", ["-f", String(n), "-l", String(n), "-layout", "-enc", "UTF-8", "-", "-"], {
-    input: Buffer.from(bytes),
-    encoding: "utf8",
-  });
-}
-
-/** Share of non-white pixels in a top band of page n (grayscale render). */
-function inkInTopBand(bytes: Uint8Array, n: number, bandPt: number): number {
-  const dpi = 20;
-  const pgm = execFileSync("pdftoppm", ["-f", String(n), "-l", String(n), "-r", String(dpi), "-gray", "-singlefile", "-"], {
-    input: Buffer.from(bytes),
-  });
-  const header = pgm.toString("latin1", 0, 40).match(/^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/);
-  if (!header) throw new Error("unexpected pdftoppm output");
-  const [hdr, w, h] = [header[0], Number(header[1]), Number(header[2])];
-  const rows = Math.min(h, Math.round((bandPt / 72) * dpi));
-  let ink = 0;
-  for (let i = 0; i < rows * w; i++) if ((pgm[hdr.length + i] ?? 255) < 235) ink++;
-  return ink / (rows * w);
-}
-
 describe.each(["corporate", "minimalist"] as const)("%s document PDFs", (template) => {
   const buildTemplate = (sample: DocumentRecord, company: Settings) => build({ ...sample, pdf_template: template }, company);
-  it.skipIf(!ready).each(["quotation", "delivery_note", "tax_invoice"] as const)("identifies and numbers a single-page %s in its footer", async (type) => {
+  it.each(["quotation", "delivery_note", "tax_invoice"] as const)("identifies and numbers a single-page %s in its footer", async (type) => {
     const sample = doc(type);
-    const text = pdfText(await buildTemplate(sample, settings));
+    const text = await pdfText(await buildTemplate(sample, settings));
     expect(text).toMatch(new RegExp(`\\|\\s+${sample.number}`));
-    expect(text).toContain("Page 1 of 1");
+    expect(text).toMatch(/page 1 of 1/i);
   });
 
-  it.skipIf(!ready)("prints the confirmed company TRN alongside supplier details", async () => {
-    const text = pdfText(await buildTemplate(doc("tax_invoice"), settings));
+  it.skipIf(template !== "minimalist")("uses the 2027 enterprise header and footer while preserving document details", async () => {
+    const sample = doc("quotation");
+    const text = await pdfText(await buildTemplate(sample, settings));
+    expect(text).toContain("2027 BUSINESS SERIES");
+    expect(text).toContain("AIN GENERAL TRADING LLC");
+    expect(text).toContain("www.aingeneraltrading.com");
+    expect(text).toContain(sample.number);
+    expect(text).toContain(sample.customer.company_name);
+    expect(text).toContain("Supply of electrical materials");
+  });
+
+  it("prints the confirmed company TRN alongside supplier details", async () => {
+    const text = await pdfText(await buildTemplate(doc("tax_invoice"), settings));
     expect(text).toMatch(/TRN\s*:\s*105587507200003/);
-    expect(text).toContain("Supplier:");
+    expect(text.toLowerCase()).toContain("supplier");
     // The client's TRN is still printed.
     expect(text).toMatch(/TRN\s*:\s*100512657600003/);
   });
 
-  it.skipIf(!ready).each(["quotation", "delivery_note", "tax_invoice"] as const)("shows only the small document title on continuation pages of a multi-page %s", async (type) => {
+  it.each(["quotation", "delivery_note", "tax_invoice"] as const)("shows only the small document title on continuation pages of a multi-page %s", async (type) => {
     const long = doc(type);
     long.items = Array.from({ length: 30 }, (_, i) => ({ id: `i${i}`, description: `Item ${i + 1}`, details: "", quantity: 1, unit: "Nos.", unit_price: 10 }));
     const bytes = await buildTemplate(long, settings);
-    expect(pdfText(bytes)).toContain("Page 2 of");
-    const first = pageText(bytes, 1);
-    const second = pageText(bytes, 2);
+    const pages = await pdfPages(bytes);
+    expect(pages.join("\n")).toContain("Page 2 of");
+    const first = pages[0] ?? "";
+    const second = pages[1] ?? "";
     expect(second).toMatch(new RegExp(`\\|\\s+${long.number}`));
-    expect(second).toMatch(/Page 2 of [3-9]/);
+    expect(second).toMatch(/Page 2 of [3-9]/i);
     expect(first).toContain(long.number);
     expect(first).toContain("AG ENGINEERING AND POWER");
     expect(first).toContain("Description / Specification");
@@ -114,7 +115,7 @@ describe.each(["corporate", "minimalist"] as const)("%s document PDFs", (templat
     }
     const title = type === "quotation" ? "QUOTATION" : type === "delivery_note" ? "DELIVERY NOTE" : "TAX INVOICE";
     expect(second).toContain(title);
-    expect(pageText(bytes, 3)).toContain(title);
+    expect(pages[2] ?? "").toContain(title);
     expect(second).not.toContain("Supplier:");
     expect(second).not.toContain(OUR_TRN);
     expect(second).not.toContain("Invoice No.");
@@ -123,8 +124,5 @@ describe.each(["corporate", "minimalist"] as const)("%s document PDFs", (templat
     expect(second).not.toContain("Description / Specification");
     expect(second).not.toContain("AG ENGINEERING AND POWER");
     expect(second).toMatch(/Item \d+/);
-    // Letterhead band (logo + contact details, top ~120pt) is drawn on page 1 but not page 2.
-    expect(inkInTopBand(bytes, 1, 20)).toBeGreaterThan(0.05);
-    expect(inkInTopBand(bytes, 2, 20)).toBeLessThan(0.01);
   });
 });

@@ -1,6 +1,8 @@
 import templateAsset from "@/assets/ain-templates.pdf.asset.json";
 import regularAsset from "@/assets/LiberationSans-Regular.ttf.asset.json";
 import boldAsset from "@/assets/LiberationSans-Bold.ttf.asset.json";
+import enterpriseRegularUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import enterpriseBoldUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2?url";
 import type { PdfAssets } from "./generate";
 
 let cache: Promise<PdfAssets> | null = null;
@@ -28,8 +30,16 @@ export function loadPdfAssets(): Promise<PdfAssets> {
       bundledBytes("/ain-templates.pdf", templateAsset.url),
       bundledBytes("/LiberationSans-Regular.ttf", regularAsset.url),
       bundledBytes("/LiberationSans-Bold.ttf", boldAsset.url),
+      bytes(enterpriseRegularUrl),
+      bytes(enterpriseBoldUrl),
     ])
-      .then(([template, regular, bold]) => ({ template, regular, bold }))
+      .then(([template, regular, bold, enterpriseRegular, enterpriseBold]) => ({
+        template,
+        regular,
+        bold,
+        enterpriseRegular,
+        enterpriseBold,
+      }))
       .catch((e) => {
         cache = null;
         throw e;

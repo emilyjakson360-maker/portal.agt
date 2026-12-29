@@ -684,7 +684,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
         <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Document template">
           {([
             ["corporate", "Template 1 · Corporate", "Default · Original navy & gold letterhead"],
-            ["minimalist", "Template 2 · Premium Corporate", "Modern · Bold navy panels & gold accents"],
+            ["minimalist", "Template 2 · 2027 Enterprise", "Modern · Executive layout, custom table & footer"],
           ] as const).map(([value, label, description]) => (
             <button key={value} type="button" aria-pressed={(doc.pdf_template ?? "corporate") === value}
               onClick={() => set("pdf_template", value)}
