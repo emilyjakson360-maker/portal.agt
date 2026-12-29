@@ -66,6 +66,8 @@ interface Ctx {
   pdf: PDFDocument;
   reg: PDFFont;
   bold: PDFFont;
+  legacyReg: PDFFont;
+  legacyBold: PDFFont;
   bg: PDFEmbeddedPage;
   bgCont: PDFEmbeddedPage; // letterhead below the header band: continuation pages keep only the footer
   sig: PDFEmbeddedPage;
@@ -414,15 +416,15 @@ function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
   const softText = rgb(0.82, 0.87, 0.94);
   const start = 20.2;
 
-  rect(page, start, 130, RIGHT, 188, C.navy);
-  rect(page, start, 130, start + 4, 188, gold);
-  text(page, "2027 BUSINESS SERIES", start + 16, 145, bold, 7.2, gold);
+  rect(page, start, 120, RIGHT, 198, C.navy);
+  rect(page, start, 120, start + 4, 198, gold);
+  text(page, "2027 BUSINESS SERIES", start + 16, 137, bold, 7.2, gold);
   text(page, title, start + 16, 170, bold, 22, white);
-  rect(page, 365, 140, 366, 178, rgb(0.29, 0.37, 0.49));
-  text(page, "DOCUMENT NO.", 380, 151, bold, 7, softText);
-  text(page, doc.number, 380, 166, bold, fitSize(bold, doc.number, 10, RIGHT - 396), white);
-  text(page, `ISSUED  ${formatDate(doc.date)}`, 380, 179, reg, 7.5, softText);
-  rect(page, start, 188, RIGHT, 190, gold);
+  rect(page, 365, 132, 366, 186, rgb(0.29, 0.37, 0.49));
+  text(page, "DOCUMENT NO.", 380, 143, bold, 7, softText);
+  text(page, doc.number, 380, 158, bold, fitSize(bold, doc.number, 10, RIGHT - 396), white);
+  text(page, `ISSUED  ${formatDate(doc.date)}`, 380, 182, reg, 7.5, softText);
+  rect(page, start, 198, RIGHT, 200, gold);
 
   const leftX = start + 14;
   const rightX = 322;
@@ -482,32 +484,35 @@ function drawPremiumCorporateHeader(ctx: Ctx, page: PDFPage): number {
         2,
       0,
     );
-  const cardTop = 204;
-  const contentTop = 238;
+  const cardTop = 210;
+  const contentTop = 244;
   const cardBottom = Math.max(
     258,
     contentTop + Math.max(measure(leftLines), measure(rightLines)) + 11,
   );
-  rect(page, start, cardTop, 290, cardBottom, C.light);
-  rect(page, 308, cardTop, RIGHT, cardBottom, C.light);
-  rect(page, start, cardTop, 290, cardTop + 2, gold);
-  rect(page, 308, cardTop, RIGHT, cardTop + 2, gold);
+  frame(page, start, cardTop, 290, cardBottom, C.border, 0.9);
+  frame(page, 308, cardTop, RIGHT, cardBottom, C.border, 0.9);
+  rect(page, start, cardTop, 290, cardTop + 32, gold);
+  rect(page, 308, cardTop, RIGHT, cardTop + 32, gold);
+  page.drawCircle({ x: leftX + 7, y: H - cardTop - 16, size: 5.5, borderColor: C.navy, borderWidth: 1.2, opacity: 0 });
+  rect(page, leftX + 2, cardTop + 21, leftX + 12, cardTop + 27, C.navy);
+  rect(page, leftX + 5, cardTop + 13, leftX + 9, cardTop + 20, C.navy);
   text(
     page,
     doc.type === "tax_invoice" ? "SUPPLIER" : "CUSTOMER",
-    leftX,
-    222,
+    leftX + 20,
+    cardTop + 20,
     bold,
-    7.2,
+    11,
     C.navy,
   );
   text(
     page,
     doc.type === "tax_invoice" ? "BILL TO" : "DOCUMENT DETAILS",
-    rightX,
-    222,
+    rightX + 10,
+    cardTop + 20,
     bold,
-    7.2,
+    10,
     C.navy,
   );
 
@@ -555,13 +560,12 @@ function drawPremiumCorporateFooter(
   pageNumber: number,
   pageCount: number,
 ) {
-  const { reg, bold } = ctx;
+  const { legacyReg, legacyBold } = ctx;
   const gold = rgb(0.91, 0.68, 0.22);
   const white = rgb(1, 1, 1);
   const muted = rgb(0.84, 0.88, 0.94);
   const left = 20.2;
   const right = RIGHT;
-  const series = "2027 BUSINESS SERIES";
   const website = "www.aingeneraltrading.com";
   const title =
     ctx.doc.type === "quotation"
@@ -570,24 +574,30 @@ function drawPremiumCorporateFooter(
         ? "DELIVERY NOTE"
         : "TAX INVOICE";
   const identity = `${title}  |  ${clean(ctx.doc.number).trim()}`;
-  const pageLabel = `PAGE ${pageNumber} OF ${pageCount}`;
+  const pageLabel = `Page ${pageNumber} of ${pageCount}`;
 
-  rect(page, left, 765, right, 824, ctx.colors.navy);
-  rect(page, left, 765, right, 767, gold);
-  text(page, identity, left + 10, 783, bold, fitSize(bold, identity, 8, right - left - 100), white);
+  rect(page, left, 758, right, 842, ctx.colors.navy);
+  rect(page, left, 758, right, 761, gold);
+  rect(page, left, 758, right - 170, 764, gold);
+  page.drawSvgPath(`M ${right - 170 - left} 0 L ${right - 6 - left} 0 L ${right - 60 - left} 84 L ${right - 230 - left} 84 Z`, {
+    x: left,
+    y: H - 842,
+    color: gold,
+  });
+  text(page, identity, left + 12, 807, legacyBold, fitSize(legacyBold, identity, 8, right - left - 120), white);
   text(
     page,
     pageLabel,
-    right - 10 - width(bold, pageLabel, 7.2),
-    783,
-    bold,
+    right - 12 - width(legacyBold, pageLabel, 7.2),
+    807,
+    legacyBold,
     7.2,
     gold,
   );
-  rect(page, left + 10, 791, right - 10, 791.6, rgb(0.29, 0.37, 0.49));
-  text(page, "AIN GENERAL TRADING LLC", left + 10, 811, bold, 7.2, white);
-  text(page, series, (left + right - width(reg, series, 7)) / 2, 811, reg, 7, muted);
-  text(page, website, right - 10 - width(reg, website, 7.2), 811, reg, 7.2, white);
+  rect(page, left + 12, 814, right - 12, 814.8, rgb(0.29, 0.37, 0.49));
+  text(page, "AIN GENERAL TRADING LLC", left + 12, 832, legacyBold, 8.2, white);
+  text(page, "Building Business Together", left + 12, 824, legacyReg, 7, muted);
+  text(page, website, right - 12 - width(legacyReg, website, 7.8), 832, legacyReg, 7.8, white);
 }
 
 function drawPageFrame(ctx: Ctx, page: PDFPage, first: boolean): number {
@@ -724,7 +734,7 @@ function drawTableHeader(ctx: Ctx, page: PDFPage, cols: Col[], top: number): num
         bls[i],
         bold,
         9.36,
-        premium ? rgb(1, 1, 1) : C.text,
+        premium ? C.navy : C.text,
       ),
     );
   }
@@ -795,12 +805,13 @@ function notesBlock(ctx: Ctx): { height: number; draw: (p: PDFPage, top: number)
 function pricedSummary(ctx: Ctx): Block {
   const { doc, reg, bold, settings, colors: C } = ctx;
   const t = computeTotals(doc.items, doc.discount, doc.vat_enabled, doc.vat_rate);
+  const premium = ctx.doc.pdf_template === "minimalist";
   const rows: { label: string; value: string; h: number; size: number; fill: RGB }[] = [
-    { label: "SUBTOTAL (AED)", value: formatMoney(t.subtotal), h: 15.1, size: 9.36, fill: C.light },
+    { label: "SUBTOTAL (AED)", value: formatMoney(t.subtotal), h: 15.1, size: 9.36, fill: premium ? C.navy : C.light },
   ];
-  if (t.discount > 0) rows.push({ label: "DISCOUNT (AED)", value: `- ${formatMoney(t.discount)}`, h: 15.1, size: 9.36, fill: C.light });
+  if (t.discount > 0) rows.push({ label: "DISCOUNT (AED)", value: `- ${formatMoney(t.discount)}`, h: 15.1, size: 9.36, fill: premium ? C.navy : C.light });
   if (doc.vat_enabled)
-    rows.push({ label: `VAT (${formatQty(doc.vat_rate)}%) (AED)`, value: formatMoney(t.vat), h: 15.1, size: 9.36, fill: C.light });
+    rows.push({ label: `VAT (${formatQty(doc.vat_rate)}%) (AED)`, value: formatMoney(t.vat), h: 15.1, size: 9.36, fill: premium ? C.navy : C.light });
   rows.push({ label: "GRAND TOTAL (AED)", value: formatMoney(t.total), h: 18.7, size: 10.08, fill: C.grand });
   const boxH = rows.reduce((s, r) => s + r.h, 0) + BORDER;
 
@@ -884,9 +895,15 @@ function pricedSummary(ctx: Ctx): Block {
         }
         rect(page, lx, y, rx + BORDER, y + BORDER, C.border);
         const bl = y + (r.h > 16 ? 13.0 : 10.8);
-        text(page, r.label, mx - 4.7 - width(bold, r.label, r.size), bl, bold, r.size);
+        const premiumRow = ctx.doc.pdf_template === "minimalist";
+        const rowText = premiumRow
+          ? r.label.startsWith("GRAND TOTAL")
+            ? C.navy
+            : rgb(1, 1, 1)
+          : C.text;
+        text(page, r.label, mx - 4.7 - width(bold, r.label, r.size), bl, bold, r.size, rowText);
         const vs = fitSize(bold, r.value, r.size, rx - mx - 10);
-        text(page, r.value, rx - 5.7 - width(bold, r.value, vs), bl, bold, vs);
+        text(page, r.value, rx - 5.7 - width(bold, r.value, vs), bl, bold, vs, rowText);
         y += r.h;
       });
       rect(page, lx, y, rx + BORDER, y + BORDER, C.border);
@@ -898,6 +915,10 @@ function pricedSummary(ctx: Ctx): Block {
       words.forEach((l, i) => text(page, l, 20.9, midBl + i * 9, bold, 7.2, C.words));
 
       const secTop = boxBottom + 11.5;
+      if (ctx.doc.pdf_template === "minimalist" && ctx.doc.type === "quotation") {
+        rect(page, 20.2, secTop - 5.5, 323.5, secTop + 16.5, C.head);
+        frame(page, 20.2, secTop - 5.5, 323.5, secTop + 16.5 + leftH - 16.5, C.border, 0.9);
+      }
       for (const sh of shapes) {
         if (sh.kind === "tab") badge(page, sh.x0, secTop + sh.top, sh.x1, secTop + sh.bottom, 0, 7, C.head);
         else frame(page, sh.x0, secTop + sh.top, sh.x1, secTop + sh.bottom, C.border, 0.9);
@@ -972,6 +993,10 @@ export async function generateDocumentPdf(
     pdf.embedFont(regularFont, { subset: true }),
     pdf.embedFont(boldFont, { subset: true }),
   ]);
+  const [legacyReg, legacyBold] = await Promise.all([
+    pdf.embedFont(assets.regular, { subset: true }),
+    pdf.embedFont(assets.bold, { subset: true }),
+  ]);
   const tpl = await PDFDocument.load(assets.template);
   const bgIndex = doc.type === "quotation" ? 0 : 1;
   const [bg, sig] = await pdf.embedPages([tpl.getPage(bgIndex), tpl.getPage(2)]);
@@ -994,6 +1019,8 @@ export async function generateDocumentPdf(
     pdf,
     reg,
     bold,
+    legacyReg,
+    legacyBold,
     bg,
     bgCont,
     sig,

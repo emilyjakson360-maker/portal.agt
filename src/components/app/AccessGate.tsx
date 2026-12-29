@@ -4,7 +4,6 @@ import {
   Check,
   Clock,
   FileText,
-  Loader2,
   LockKeyhole,
   ShieldCheck,
   ShieldX,
@@ -176,9 +175,73 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
 export function Splash() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface text-muted-foreground">
-      <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading" />
-    </div>
+    <main
+      className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[#F5F6F8]"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading AIN General Trading workspace"
+    >
+      <div
+        aria-hidden
+        className="absolute -left-32 -top-32 h-80 w-80 rounded-full bg-[#F5B000]/20 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="absolute -bottom-40 -right-36 h-96 w-96 rounded-full bg-[#1B2E51]/10 blur-3xl"
+      />
+
+      <div className="relative z-10 flex flex-col items-center px-6 text-center">
+        <div className="relative h-[240px] w-[240px] sm:h-[320px] sm:w-[320px]">
+          <svg
+            viewBox="0 0 320 320"
+            className="absolute inset-0 h-full w-full animate-spin [animation-duration:1.8s]"
+            aria-hidden
+          >
+            <circle
+              cx="160"
+              cy="160"
+              r="145"
+              fill="none"
+              stroke="#E0E4EA"
+              strokeWidth="7"
+            />
+            <circle
+              cx="160"
+              cy="160"
+              r="145"
+              fill="none"
+              stroke="#F5B000"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray="620 911"
+              transform="rotate(-90 160 160)"
+            />
+          </svg>
+          <div className="absolute inset-[32px] flex items-center justify-center rounded-full bg-white shadow-[0_18px_45px_rgba(23,36,61,0.16)] sm:inset-[38px]">
+            <img
+              src="/ain-logo-3d.png"
+              alt="AIN General Trading LLC"
+              className="h-[82%] w-[82%] object-contain"
+            />
+          </div>
+        </div>
+
+        <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em] text-[#17243D]">
+          Loading workspace
+        </p>
+        <div className="mt-3 h-1 w-32 overflow-hidden rounded-full bg-[#DCE1E8]">
+          <div className="h-full w-1/2 rounded-full bg-[#F5B000] animate-[loading-slide_1.4s_ease-in-out_infinite]" />
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes loading-slide {
+          0% { transform: translateX(-110%); }
+          50% { transform: translateX(110%); }
+          100% { transform: translateX(210%); }
+        }
+      `}</style>
+    </main>
   );
 }
 
