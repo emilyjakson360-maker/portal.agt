@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "./fields";
 import {
   calculateProfitLoss,
+  defaultInvoiceCosts,
   formatMoney,
   formatPercent,
   todayDateKey,
@@ -80,6 +81,15 @@ export function ProfitLossRecordDialog({
       setError("");
     }
   }, [open, record]);
+
+  useEffect(() => {
+    if (!open || record) return;
+    const invoiceAmount = previewNumber(form.invoice_amount);
+    setForm((current) => {
+      if (!current.costs.every((cost) => !cost.trim() || Number(cost) === 0)) return current;
+      return { ...current, costs: defaultInvoiceCosts(invoiceAmount).map(String) };
+    });
+  }, [open, record, form.invoice_amount]);
 
   const calculation = useMemo(
     () => calculateProfitLoss(previewNumber(form.invoice_amount), form.costs.map(previewNumber)),

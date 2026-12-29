@@ -124,6 +124,12 @@ export function calculateRecord(record: Pick<ProfitLossRecord, "invoice_amount" 
   return calculateProfitLoss(record.invoice_amount, record.costs);
 }
 
+export function defaultInvoiceCosts(invoiceAmount: number): number[] {
+  const safeAmount = Number.isFinite(invoiceAmount) && invoiceAmount > 0 ? invoiceAmount : 0;
+  const costBeforeVat = Math.round(safeAmount * 0.65 * 100) / 100;
+  return [costBeforeVat, 0, 0];
+}
+
 export function summarizeProfitLoss(records: readonly ProfitLossRecord[]): ProfitLossSummary {
   return records.reduce<ProfitLossSummary>(
     (summary, record) => {

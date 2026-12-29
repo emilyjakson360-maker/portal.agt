@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ChevronsUpDown, Download, FileCheck2, Plus, RotateCcw, Save, Trash2, UserPlus, Eye, PencilLine, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import {
 } from "@/lib/document-drafts";
 import { useAccount } from "./AccountControls";
 import { TEMPLATE_ONLY_MODE } from "@/lib/template-mode";
+import { syncTaxInvoiceProfitLoss } from "@/lib/profit-loss-cloud";
 
 interface Props {
   initial: DocumentRecord;
@@ -61,6 +63,7 @@ interface LocalDraftState {
 
 export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const account = useAccount();
   const userId = account.user?.id;
   const draftId = isNew
@@ -202,6 +205,12 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       }
       const saved = await saveDoc.mutateAsync({ ...doc, number, status, customer_id: customerId, pdf_settings: settings });
       if (saved.type === "tax_invoice" && userId) {
+        try {
+          await syncTaxInvoiceProfitLoss(saved);
+          await queryClient.invalidateQueries({ queryKey: ["profit-loss"] });
+        } catch (e) {
+          toast.message(`Invoice saved, but Profit & Loss sync failed: ${e instanceof Error ? e.message : "Unknown error"}`);
+        }
         try {
           setRecentInvoices(rememberRecentTaxInvoice(userId, saved.number));
           setRecentInvoicesOwnerId(userId);

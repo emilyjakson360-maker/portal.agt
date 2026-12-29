@@ -3,6 +3,7 @@ import {
   PROFIT_LOSS_STORAGE_KEY,
   calculateProfitLoss,
   createProfitLossRecord,
+  defaultInvoiceCosts,
   defaultProfitLossMonth,
   deleteProfitLossRecord,
   filterProfitLossByPeriod,
@@ -42,6 +43,10 @@ function input(overrides: Partial<ProfitLossRecordInput> = {}): ProfitLossRecord
 }
 
 describe("Profit & Loss calculations", () => {
+  it("defaults a new invoice cost to 35% less than its invoice amount", () => {
+    expect(defaultInvoiceCosts(1000)).toEqual([650, 0, 0]);
+  });
+
   it("calculates VAT as exactly 5% of the cost subtotal", () => {
     expect(calculateProfitLoss(1000, [500, 200, 100]).vat).toBe(40);
   });
