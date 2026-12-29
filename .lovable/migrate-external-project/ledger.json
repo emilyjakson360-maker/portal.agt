@@ -1,0 +1,103 @@
+{
+  "source": "code-archive: ain-docs-app-main_1.zip (Lovable TanStack Start app with Lovable Cloud)",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "TanStack Start routes, React components, PDF generation, document editor, customer and settings backup, Profit & Loss analytics, tests and styles",
+      "outcome": "complete application recreated with its original routes, editor, PDF pipeline, tests and styling",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "schema",
+      "source": "drizzle/migrations/0000 through 0004: cloud_documents, document_serial_registry, document_sequences, user_roles, workspace_members, ai_usage_events, profit_loss_records and protected RPCs",
+      "outcome": "all tables, policies, functions and triggers recreated in Lovable Cloud",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "records",
+      "source": "Cloud tables for documents, serials, AI usage and Profit & Loss; no record export is attached",
+      "outcome": "schema will be ready; existing records are not included in the archive",
+      "status": "pending_user",
+      "next_action": "attach filtered CSV or JSON exports of the old application tables"
+    },
+    {
+      "capability": "browser_records",
+      "source": "IndexedDB/localStorage for quotations, customers, company settings and saved purchase orders; no browser backup is attached",
+      "outcome": "preserve the built-in backup/restore and local-to-Cloud document migration behavior",
+      "status": "pending_user",
+      "next_action": "restore an AIN JSON backup in Company Settings if you have one"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "Lovable Cloud email/password, Google and Lovable sign-in; no user export is attached",
+      "outcome": "recreate sign-in and first-login email verification/password setup; existing identities require an export",
+      "status": "pending_user",
+      "next_action": "attach an export of original user IDs and email addresses; passwords do not transfer"
+    },
+    {
+      "capability": "authorization",
+      "source": "approved-member RLS, single-owner role, owner-only member management and transactional document RPCs",
+      "outcome": "approved-owner access, signed-out guards and transactional document saves verified",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "asset pointers for AIN logo, three-page letterhead PDF and Liberation Sans regular/bold fonts",
+      "outcome": "original logo, letterhead and both font files are assets owned by this project",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "ai_provider",
+      "source": "Lovable AI Gateway Gemini purchase-order extraction in src/lib/po-extract.functions.ts",
+      "outcome": "Lovable AI extraction verified live with a synthetic two-line purchase order",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "email_provider",
+      "source": "Hostinger Mail connector server functions for mailbox lookup and PDF email sending",
+      "outcome": "preserve Hostinger Mail and manual email alternatives",
+      "status": "pending_user",
+      "next_action": "connect Hostinger Mail, then send a test PDF email to a real mailbox"
+    },
+    {
+      "capability": "public_endpoints_callbacks_webhooks",
+      "source": "TanStack server functions for PO extraction and Hostinger email; /auth compatibility redirect; list_public_document_history RPC; no webhooks",
+      "outcome": "legacy auth redirect and protected server functions preserved; no webhooks were present",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "schedules",
+      "source": "generated cron-auth helper only; no scheduled jobs detected",
+      "outcome": "not applicable",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "secrets",
+      "source": "platform-managed LOVABLE_API_KEY, Supabase runtime variables and UDC_HOSTINGER_MAIL_API_KEY; .env excluded from inspection and copying",
+      "outcome": "platform-managed values used; no secret values copied into the repository",
+      "status": "verified",
+      "next_action": "none; the Hostinger connection is tracked under email_provider"
+    },
+    {
+      "capability": "cutover",
+      "source": "previous published app at https://ain-docs-app.lovable.app",
+      "outcome": "new project preview will be available; original URL is not changed by this migration",
+      "status": "pending_user",
+      "next_action": "publish and choose the final URL after verification"
+    },
+    {
+      "capability": "verification",
+      "source": "source unit/integration tests and application routes",
+      "outcome": "build OK; 95 tests passed; signed-out and owner routes, PDF download, local and Cloud CRUD, and live AI import checked",
+      "status": "verified",
+      "next_action": "none"
+    }
+  ]
+}

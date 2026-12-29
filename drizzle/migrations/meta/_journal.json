@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798471559299,
+      "tag": "0000_cloud_document_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798471578399,
+      "tag": "0001_public_document_serial_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798471616935,
+      "tag": "0002_workspace_owner_member_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798471647003,
+      "tag": "0003_ai_usage_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798471664346,
+      "tag": "0004_shared_profit_loss_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798471686150,
+      "tag": "0005_workspace_owner_bootstrap",
+      "breakpoints": true
+    }
+  ]
+}
