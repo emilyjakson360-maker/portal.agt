@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, CloudSun, Grid2X2, MapPin, Moon, Search, Sun, UserRound } from "lucide-react";
+import {
+  Bell,
+  ChevronLeft,
+  CloudSun,
+  Grid2X2,
+  MapPin,
+  Moon,
+  Search,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import { useAccount, useSignOut } from "@/components/app/AccountControls";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -295,6 +305,8 @@ function QuickSearch({ onNavigate }: { onNavigate: (path: HeaderPath) => void })
 }
 
 function NotificationsMenu() {
+  const unreadCount = 5;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -302,9 +314,14 @@ function NotificationsMenu() {
           type="button"
           aria-label="Notifications"
           title="Notifications"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-brand-foreground transition-colors hover:bg-brand-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#214B76] text-white shadow-sm transition-colors hover:bg-[#2A5D8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Bell className="h-[18px] w-[18px]" />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF3B57] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-brand">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -365,7 +382,7 @@ function ProfileMenu() {
           type="button"
           aria-label={label}
           title={label}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-foreground/15 text-xs font-semibold text-brand-foreground ring-1 ring-brand-foreground/20 transition-colors hover:bg-brand-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#214B76] text-xs font-semibold text-white shadow-sm ring-1 ring-white/10 transition-colors hover:bg-[#2A5D8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {initials ?? <UserRound className="h-4 w-4" />}
         </button>
@@ -387,6 +404,25 @@ function ProfileMenu() {
   );
 }
 
+function BackButton() {
+  const navigate = useNavigate();
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (window.history.length > 1) window.history.back();
+        else void navigate({ to: "/" });
+      }}
+      aria-label="Go back"
+      title="Go back"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#F3A63B] text-[#17243D] shadow-sm transition-colors hover:bg-[#F7B85B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
+    </button>
+  );
+}
+
 export function AppHeader() {
   const path = useRouterState({ select: (router) => router.location.pathname });
   const navigate = useNavigate();
@@ -399,6 +435,7 @@ export function AppHeader() {
 
   return (
     <header className="brand-rule sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-brand-foreground/15 bg-brand px-3 text-brand-foreground print:hidden sm:gap-3 sm:px-6">
+      <BackButton />
       <SidebarTrigger className="shrink-0 rounded-lg text-brand-foreground hover:bg-brand-foreground/10 hover:text-brand-foreground" />
       <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
         <span className="hidden font-semibold tracking-wide sm:inline">AIN FINANCE</span>

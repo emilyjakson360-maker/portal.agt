@@ -58,9 +58,24 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   }
   function show() {
     providerGeneration.current += 1;
-    setProvider(null); setFields(initialEmailFields(doc)); setOpen(true);
+    setProvider('hostinger'); setFields(initialEmailFields(doc)); setOpen(true);
     setHostingerReady(false); setHostingerChecking(false); setSendError(''); setSentMailbox(''); setSendBusy(false);
     void prepare();
+    if (company) {
+      const current = ++providerGeneration.current;
+      setHostingerChecking(true);
+      void checkMailboxes().then(result => {
+        if (providerGeneration.current !== current) return;
+        if (!result.ok) throw new Error(result.error);
+        const expected = company.email.toLowerCase();
+        if (!result.mailboxes.includes(expected)) throw new Error(`The Hostinger connection cannot access ${company.email}.`);
+        setHostingerReady(true);
+      }).catch(e => {
+        if (providerGeneration.current === current) setSendError(e instanceof Error ? e.message : 'Could not check Hostinger.');
+      }).finally(() => {
+        if (providerGeneration.current === current) setHostingerChecking(false);
+      });
+    }
   }
   function changeOpen(next: boolean) {
     setOpen(next);
