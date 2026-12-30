@@ -25,6 +25,19 @@ const input = {
 };
 
 describe('Hostinger direct email payload', () => {
+  it('includes user-selected additional attachments after the PDF', () => {
+    const payload = buildHostingerMessage({
+      ...input,
+      customAttachments: [{
+        filename: 'price-list.xlsx',
+        content: bytesToEmailBase64(new TextEncoder().encode('spreadsheet')),
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        encoding: 'base64',
+      }],
+    });
+    expect(payload.attachments[0]?.filename).toBe('QT-0001.pdf');
+    expect(payload.attachments[1]?.filename).toBe('price-list.xlsx');
+  });
   it('attaches the exact PDF bytes and uses the department signature', () => {
     const payload = buildHostingerMessage(input);
     const pdf = payload.attachments[0];

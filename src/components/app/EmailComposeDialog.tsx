@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { CheckCircle2, Copy, Download, ExternalLink, FileCheck2, Loader2, Mail, Paperclip, Search, Send, Sparkles } from 'lucide-react';
+import { CheckCircle2, Copy, Download, ExternalLink, FileCheck2, Loader2, Mail, Paperclip, Plus, Search, Send, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -98,6 +98,13 @@ function AddressField({
   );
 }
 
+type ManualAttachment = {
+  name: string;
+  contentType: string;
+  base64: string;
+  size: number;
+};
+
 export function EmailComposeDialog({ doc, settings, compact = false }: { doc: DocumentRecord; settings: Settings | undefined; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [fields, setFields] = useState<EmailFields>(EMPTY_EMAIL_FIELDS);
@@ -110,6 +117,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   const [sendError, setSendError] = useState('');
   const [sentMailbox, setSentMailbox] = useState('');
   const [recentRecipients, setRecentRecipients] = useState<string[]>([]);
+  const [manualAttachments, setManualAttachments] = useState<ManualAttachment[]>([]);
   const { user } = useAccount();
   const historyOwnerId = user?.id || 'local';
   const generation = useRef(0);
@@ -137,6 +145,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   function show() {
     providerGeneration.current += 1;
     setFields(initialEmailFields(doc)); setOpen(true);
+    setManualAttachments([]);
     setRecentRecipients(readRecentRecipients(historyOwnerId));
     void listCloudSentEmails().then(records => {
       const cloudRecipients = records.flatMap(record => [...record.recipients, ...record.cc, ...record.bcc])
@@ -166,11 +175,42 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
     if (!next) {
       generation.current += 1; providerGeneration.current += 1;
       setAttachment(null); setBusy(false); setHostingerChecking(false); setSendBusy(false);
+      setManualAttachments([]);
     }
   }
   function updateFields(patch: Partial<EmailFields>) {
     setFields(current => ({ ...current, ...patch }));
     setSentMailbox(''); setSendError('');
+  }
+  async function addManualAttachments(files: FileList | null) {
+    if (!files?.length) return;
+    const selected = Array.from(files);
+    const totalExisting = manualAttachments.reduce((sum, file) => sum + file.size, 0);
+    let remaining = 15 * 1024 * 1024 - totalExisting;
+    const additions: ManualAttachment[] = [];
+    for (const file of selected) {
+      if (manualAttachments.length + additions.length >= 10) {
+        toast.error('You can attach up to 10 additional files.');
+        break;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} exceeds the 10 MB file limit.`);
+        continue;
+      }
+      if (file.size > remaining) {
+        toast.error('Additional attachments exceed the 15 MB total limit.');
+        break;
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      additions.push({
+        name: file.name,
+        contentType: file.type || 'application/octet-stream',
+        base64: bytesToEmailBase64(bytes),
+        size: file.size,
+      });
+      remaining -= file.size;
+    }
+    setManualAttachments(current => [...current, ...additions]);
   }
   function openWebmail() {
     if (!attachment) return;
@@ -214,6 +254,12 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         pdfBase64: bytesToEmailBase64(attachment.bytes),
         ...(salesSignatureBase64 ? { salesSignatureBase64 } : {}),
         ...(financeSignatureBase64 ? { financeSignatureBase64 } : {}),
+        customAttachments: manualAttachments.map(file => ({
+          filename: file.name,
+          content: file.base64,
+          contentType: file.contentType,
+          encoding: 'base64',
+        })),
       } });
       if (!result.ok) throw new Error(result.error);
       setSentMailbox(result.mailbox);
@@ -266,6 +312,48 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         </div>
         {error && <Button variant="outline" onClick={() => void prepare()}>Retry PDF</Button>}
         <>
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Additional attachments</p>
+                <p className="text-xs text-slate-500">Up to 10 files · 15 MB total</p>
+              </div>
+              <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#123a78]/20 bg-[#123a78]/5 px-3 text-sm font-medium text-[#123a78] transition hover:bg-[#123a78]/10">
+                <Plus className="h-4 w-4" />
+                Attach files
+                <input
+                  type="file"
+                  multiple
+                  className="sr-only"
+                  onChange={event => {
+                    void addManualAttachments(event.target.files);
+                    event.currentTarget.value = '';
+                  }}
+                />
+              </label>
+            </div>
+            {manualAttachments.length > 0 && (
+              <div className="mt-3 grid gap-2">
+                {manualAttachments.map((file, index) => (
+                  <div key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                    <Paperclip className="h-4 w-4 shrink-0 text-[#123a78]" />
+                    <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{file.name}</span>
+                    <span className="text-xs text-slate-400">{(file.size / 1024).toFixed(0)} KB</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-slate-500 hover:text-destructive"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => setManualAttachments(current => current.filter((_, itemIndex) => itemIndex !== index))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-slate-50 p-3">
             <p className="text-sm text-slate-600">Sending from <strong className="text-[#123a78]">{company?.email}</strong></p>
             <p className="mt-0.5 text-xs text-slate-500">The PDF and branded signature are prepared automatically.</p>

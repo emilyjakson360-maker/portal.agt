@@ -73,6 +73,26 @@ describe('Email attachments', () => {
     expect(initialEmailFields(blankDocument('quotation', DEFAULT_SETTINGS))).toEqual({ to: '', cc: '', bcc: '', subject: '', message: '' });
   });
 
+  it('creates enterprise subjects with document and reference numbers', () => {
+    const quotation = blankDocument('quotation', DEFAULT_SETTINGS);
+    quotation.customer.company_name = 'Customer LLC';
+    quotation.number = 'QT-2026-001';
+    quotation.reference = 'RQ-1001';
+    expect(initialEmailFields(quotation).subject).toBe('Quotation | QT-2026-001 | RQ RQ-1001');
+
+    const delivery = blankDocument('delivery_note', DEFAULT_SETTINGS);
+    delivery.customer.company_name = 'Customer LLC';
+    delivery.number = 'DN-2026-001';
+    delivery.quotation_ref = 'PO-2001';
+    expect(initialEmailFields(delivery).subject).toBe('Delivery Note | DN-2026-001 | PO PO-2001');
+
+    const invoice = blankDocument('tax_invoice', DEFAULT_SETTINGS);
+    invoice.customer.company_name = 'Customer LLC';
+    invoice.number = 'INV-2026-001';
+    invoice.reference = 'PO-3001';
+    expect(initialEmailFields(invoice).subject).toBe('Tax Invoice | INV-2026-001 | PO PO-3001');
+  });
+
   it('does not allow additional MIME headers through recipient, CC, BCC or subject fields', () => {
     const attachment = { bytes: new TextEncoder().encode('%PDF-1.7'), filename: 'invoice.pdf' };
     expect(() => createEmailFile({ to: 'customer@example.com\r\nBcc: other@example.com', cc: '', bcc: '', subject: '', message: '' }, attachment)).toThrow();

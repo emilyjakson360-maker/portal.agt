@@ -28,6 +28,12 @@ const SendInput = z.object({
   pdfBase64: z.string().min(16).max(14_000_000),
   salesSignatureBase64: z.string().min(16).max(3_000_000).optional(),
   financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
+  customAttachments: z.array(z.object({
+    filename: z.string().min(1).max(300),
+    content: z.string().min(16).max(14_000_000),
+    contentType: z.string().min(1).max(200),
+    encoding: z.literal('base64'),
+  })).max(10).optional(),
 });
 type HostingerResult = { ok: true; mailboxes: string[] } | { ok: false; error: string };
 type SendResult = { ok: true; mailbox: string; messageId?: string | undefined } | { ok: false; error: string };

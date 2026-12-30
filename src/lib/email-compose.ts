@@ -30,11 +30,24 @@ export function emailCompanyForDocument(doc: DocumentRecord, settings: Settings,
 export function initialEmailFields(doc: DocumentRecord): EmailFields {
   const hasCustomer = Boolean(doc.customer.company_name.trim() || doc.customer.contact_person.trim() || doc.customer.email.trim());
   const label = DOC_LABEL[doc.type];
+  const number = doc.number.trim();
+  const reference =
+    doc.type === 'quotation'
+      ? doc.reference.trim()
+      : doc.type === 'delivery_note'
+        ? doc.quotation_ref.trim() || doc.reference.trim()
+        : doc.quotation_ref.trim() || doc.reference.trim() || doc.project_id.trim();
+  const subjectParts =
+    doc.type === 'quotation'
+      ? ['Quotation', number, reference ? `RQ ${reference}` : ''].filter(Boolean)
+      : doc.type === 'delivery_note'
+        ? ['Delivery Note', number, reference ? `PO ${reference}` : ''].filter(Boolean)
+        : ['Tax Invoice', number, reference ? `PO ${reference}` : ''].filter(Boolean);
   return {
     to: doc.customer.email.trim(),
     cc: '',
     bcc: '',
-    subject: hasCustomer ? `${label}${doc.number ? ` ${doc.number}` : ''}` : '',
+    subject: hasCustomer ? subjectParts.join(' | ') : '',
     message: hasCustomer ? `Dear ${doc.customer.contact_person.trim() || doc.customer.company_name.trim() || 'Customer'},\n\nPlease find the attached ${label.toLowerCase()}${doc.number ? ` ${doc.number}` : ''}.\n\nKind regards` : '',
   };
 }

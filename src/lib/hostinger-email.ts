@@ -13,6 +13,14 @@ export type HostingerMessageInput = {
   pdfBase64: string;
   salesSignatureBase64?: string | undefined;
   financeSignatureBase64?: string | undefined;
+  customAttachments?: HostingerCustomAttachment[] | undefined;
+};
+
+export type HostingerCustomAttachment = {
+  filename: string;
+  content: string;
+  contentType: string;
+  encoding: 'base64';
 };
 
 export type HostingerAttachment = {
@@ -38,6 +46,9 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
       encoding: 'base64',
     },
   ];
+  for (const file of input.customAttachments ?? []) {
+    attachments.push(file);
+  }
   if (input.salesSignatureBase64) {
     attachments.push({
       filename: 'ain-sales-signature.png',
