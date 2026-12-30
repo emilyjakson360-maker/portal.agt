@@ -31,7 +31,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/app/theme-context";
 import { toast } from "sonner";
-import { countUnreadActivities, listRecentWorkspaceActivity, type RecentActivity } from "@/lib/recent-activity";
+import {
+  countUnreadActivities,
+  listRecentWorkspaceActivity,
+  type RecentActivity,
+} from "@/lib/recent-activity";
 import { useDocuments, useCustomers } from "@/lib/queries";
 import { useProfitLossRecords } from "@/lib/profit-loss-queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -45,10 +49,11 @@ const pageTitles: Record<string, string> = {
   "/ain-control-access": "Owner panel",
   "/statement-of-account": "Statement of Account",
   "/my-profile": "My Profile",
-  "/recent-invoices": "Recent Invoices",
+  "/recent-invoices": "AGT Docs",
 };
 
-type HeaderPath = "/" | "/profitloss" | "/documents" | "/customers" | "/settings" | "/statement-of-account";
+type HeaderPath =
+  "/" | "/profitloss" | "/documents" | "/customers" | "/settings" | "/statement-of-account";
 
 type WeatherSummary = {
   place: string;
@@ -271,7 +276,13 @@ function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation
   const matchingCustomers = normalizedQuery
     ? customers
         .filter((customer) =>
-          [customer.company_name, customer.contact_person, customer.phone, customer.email, customer.trn]
+          [
+            customer.company_name,
+            customer.contact_person,
+            customer.phone,
+            customer.email,
+            customer.trn,
+          ]
             .filter(Boolean)
             .some((value) => String(value).toLowerCase().includes(normalizedQuery)),
         )
@@ -430,7 +441,8 @@ function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{customer.company_name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {[customer.contact_person, customer.phone].filter(Boolean).join(" · ") || "Saved customer"}
+                      {[customer.contact_person, customer.phone].filter(Boolean).join(" · ") ||
+                        "Saved customer"}
                     </span>
                   </span>
                 </CommandItem>
@@ -445,8 +457,10 @@ function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation
 
 function NotificationsMenu() {
   const { user } = useAccount();
+  const userId = user?.id;
   const [activities, setActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
   const [lastSeen, setLastSeen] = useState<string | null>(() =>
     typeof window !== "undefined" && user?.id
       ? window.localStorage.getItem(`ain.notifications.last-seen:${user.id}`)
@@ -454,17 +468,19 @@ function NotificationsMenu() {
   );
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setActivities([]);
+      setActivityError(null);
+      setLoading(false);
       setLastSeen(null);
       return;
     }
-    const key = `ain.notifications.last-seen:${user.id}`;
+    const key = `ain.notifications.last-seen:${userId}`;
     setLastSeen(typeof window !== "undefined" ? window.localStorage.getItem(key) : null);
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
     const controller = new AbortController();
 
@@ -472,11 +488,16 @@ function NotificationsMenu() {
       setLoading(true);
       try {
         const items = await listRecentWorkspaceActivity(controller.signal);
-        if (active) setActivities(items);
+        if (active) {
+          setActivities(items);
+          setActivityError(null);
+        }
       } catch (error) {
         if (active) {
           console.error("Could not load workspace activity:", error);
-          setActivities([]);
+          setActivityError(
+            error instanceof Error ? error.message : "Could not load workspace activity.",
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -490,7 +511,7 @@ function NotificationsMenu() {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [user?.id]);
+  }, [userId]);
 
   const unreadCount = countUnreadActivities(activities, lastSeen);
 
@@ -514,7 +535,11 @@ function NotificationsMenu() {
   }
 
   return (
-    <DropdownMenu onOpenChange={(open) => { if (open) markAsRead(); }}>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) markAsRead();
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -535,27 +560,42 @@ function NotificationsMenu() {
         <DropdownMenuSeparator />
         {loading && activities.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading activity…</p>
-        ) : activities.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">No recent activity.</p>
         ) : (
-          <div className="max-h-96 overflow-y-auto py-1">
-            {activities.map((item) => (
-              <DropdownMenuItem key={item.id} asChild className="cursor-pointer px-3 py-2">
-                <Link to={item.href} className="flex items-start gap-3">
-                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#EF3B57]" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium leading-tight">
-                      {item.action}: {item.subject}
-                    </span>
-                    {item.detail && (
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.detail}</span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">{relativeTime(item.occurredAt)}</span>
-                </Link>
-              </DropdownMenuItem>
-            ))}
-          </div>
+          <>
+            {activityError && (
+              <p role="alert" className="px-3 py-3 text-sm text-destructive">
+                Could not refresh recent activity: {activityError}
+              </p>
+            )}
+            {activities.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                {activityError ? "Activity is unavailable right now." : "No recent activity."}
+              </p>
+            ) : (
+              <div className="max-h-96 overflow-y-auto py-1">
+                {activities.map((item) => (
+                  <DropdownMenuItem key={item.id} asChild className="cursor-pointer px-3 py-2">
+                    <Link to={item.href} className="flex items-start gap-3">
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#EF3B57]" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium leading-tight">
+                          {item.action}: {item.subject}
+                        </span>
+                        {item.detail && (
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {item.detail}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                        {relativeTime(item.occurredAt)}
+                      </span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -605,14 +645,17 @@ function ProfileMenu() {
   const { user, openSignIn, loading } = useAccount();
   const signOut = useSignOut();
   const label = user?.email ?? "Account";
-  const fullName = typeof user?.user_metadata.full_name === "string" ? user.user_metadata.full_name : "";
-  const profileImage = typeof user?.user_metadata.profile_image === "string" ? user.user_metadata.profile_image : null;
-  const initials = (fullName || user?.email || "U")
-    .split(/[\s@]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "U";
+  const fullName =
+    typeof user?.user_metadata.full_name === "string" ? user.user_metadata.full_name : "";
+  const profileImage =
+    typeof user?.user_metadata.profile_image === "string" ? user.user_metadata.profile_image : null;
+  const initials =
+    (fullName || user?.email || "U")
+      .split(/[\s@]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "U";
 
   return (
     <DropdownMenu>
@@ -626,9 +669,13 @@ function ProfileMenu() {
           {user ? (
             <Avatar className="h-9 w-9">
               {profileImage && <AvatarImage src={profileImage} alt={fullName || label} />}
-              <AvatarFallback className="bg-[#214B76] text-xs font-semibold text-white">{initials}</AvatarFallback>
+              <AvatarFallback className="bg-[#214B76] text-xs font-semibold text-white">
+                {initials}
+              </AvatarFallback>
             </Avatar>
-          ) : <UserRound className="h-4 w-4" />}
+          ) : (
+            <UserRound className="h-4 w-4" />
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -687,7 +734,10 @@ export function AppHeader() {
       return;
     }
     if (navigation.path === "/profitloss") {
-      void navigate({ to: "/profitloss", search: navigation.search as { month?: string; q?: string; highlight?: string } });
+      void navigate({
+        to: "/profitloss",
+        search: navigation.search as { month?: string; q?: string; highlight?: string },
+      });
       return;
     }
     if (navigation.path === "/customers") {

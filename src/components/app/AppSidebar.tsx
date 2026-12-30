@@ -204,7 +204,7 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   asChild
                   isActive={path === "/recent-invoices"}
-                  tooltip="Recent Invoices"
+                  tooltip="AGT Docs"
                   className={
                     path === "/recent-invoices"
                       ? "relative bg-sidebar-accent text-sidebar-accent-foreground shadow-sm before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -213,7 +213,7 @@ export function AppSidebar() {
                 >
                   <Link to="/recent-invoices" onClick={close}>
                     <Receipt className="h-4 w-4" />
-                    <span>Recent Invoices</span>
+                    <span>AGT Docs</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

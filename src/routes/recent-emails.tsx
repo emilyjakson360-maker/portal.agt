@@ -50,7 +50,7 @@ function RecentEmailsPage() {
   const memberEmails = new Map(
     (membersQuery.data ?? []).map((member) => [member.user_id, member.email]),
   );
-  const rows = query.data ?? [];
+  const rows = useMemo(() => query.data ?? [], [query.data]);
   const remove = useMutation({
     mutationFn: (id: string) => {
       if (account.access?.status !== "approved" || !account.access.isOwner) {
