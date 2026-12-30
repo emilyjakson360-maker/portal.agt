@@ -25,7 +25,7 @@ import {
 import { listHostingerMailboxes, sendHostingerEmail } from '@/lib/hostinger-email.functions';
 import type { DocumentRecord, Settings } from '@/lib/types';
 import { useAccount } from './AccountControls';
-import { readRecentRecipients, rememberSentEmail } from '@/lib/email-history';
+import { createCloudSentEmail, listCloudSentEmails, readRecentRecipients, rememberSentEmail } from '@/lib/email-history';
 
 function AddressField({
   id,
@@ -67,7 +67,7 @@ function AddressField({
         onFocus={() => setFocused(true)}
         onBlur={() => window.setTimeout(() => setFocused(false), 120)}
         onPaste={event => {
-          const pasted = event.clipboardData.getText();
+          const pasted = event.clipboardData.getData('text');
           if (/[,;\n]|\s[a-z\d.!#$%&'*+/=?^_`{|}~-]+@/i.test(pasted) || splitEmailAddresses(pasted).length > 1) {
             event.preventDefault();
             onChange(mergePastedEmails(value, pasted));
@@ -138,6 +138,11 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
     providerGeneration.current += 1;
     setFields(initialEmailFields(doc)); setOpen(true);
     setRecentRecipients(readRecentRecipients(historyOwnerId));
+    void listCloudSentEmails().then(records => {
+      const cloudRecipients = records.flatMap(record => [...record.recipients, ...record.cc, ...record.bcc])
+        .filter((address, index, all) => all.indexOf(address.toLowerCase()) === index);
+      setRecentRecipients(current => [...new Set([...cloudRecipients, ...current])].slice(0, 50));
+    }).catch(() => {});
     setHostingerReady(false); setHostingerChecking(false); setSendError(''); setSentMailbox(''); setSendBusy(false);
     void prepare();
     if (company) {
@@ -221,7 +226,21 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         subject: normalizedFields.subject,
         documentType: doc.type,
         documentNumber: doc.number,
-        messageId: result.messageId,
+        ...(result.messageId ? { messageId: result.messageId } : {}),
+      });
+      void createCloudSentEmail({
+        sentAt: new Date().toISOString(),
+        mailbox: result.mailbox,
+        recipients: splitEmailAddresses(normalizedFields.to),
+        cc: splitEmailAddresses(normalizedFields.cc),
+        bcc: splitEmailAddresses(normalizedFields.bcc),
+        subject: normalizedFields.subject,
+        documentType: doc.type,
+        documentNumber: doc.number,
+        ...(result.messageId ? { messageId: result.messageId } : {}),
+      }).catch(error => {
+        console.error('Could not save shared email history:', error);
+        toast.error('Email sent, but shared history could not be saved.');
       });
       setRecentRecipients(readRecentRecipients(historyOwnerId));
       toast.success(`Hostinger accepted the email from ${result.mailbox}.${result.messageId ? ` Queue ID: ${result.messageId}` : ''}`);

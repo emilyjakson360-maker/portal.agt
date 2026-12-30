@@ -79,8 +79,6 @@ export async function myWorkspaceAccess(userId?: string): Promise<WorkspaceAcces
     isOwner,
     status: isOwner ? 'approved' : toStatus(memberResult.data?.status),
   };
-
-  throw cloudError(error);
 }
 export async function ownerListMembers(): Promise<WorkspaceMember[]> {
   const { data, error } = await supabase.rpc('owner_list_members');

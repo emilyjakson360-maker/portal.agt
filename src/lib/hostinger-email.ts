@@ -11,8 +11,16 @@ export type HostingerMessageInput = {
   company: EmailCompany;
   pdfFilename: string;
   pdfBase64: string;
-  salesSignatureBase64?: string;
-  financeSignatureBase64?: string;
+  salesSignatureBase64?: string | undefined;
+  financeSignatureBase64?: string | undefined;
+};
+
+export type HostingerAttachment = {
+  filename: string;
+  content: string;
+  contentType: string;
+  encoding: 'base64';
+  cid?: string | undefined;
 };
 
 /** Builds Hostinger's send payload with the exact PDF and the department signature banner. */
@@ -22,7 +30,7 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
   const bcc = parseEmailAddressList(input.fields.bcc, 'BCC');
   if (to.length + cc.length + bcc.length === 0) throw new Error('Add at least one recipient before sending.');
   if (!/^[^/\\\r\n]+\.pdf$/i.test(input.pdfFilename)) throw new Error('The email attachment must be a PDF.');
-  const attachments: Array<Record<string, string>> = [
+  const attachments: HostingerAttachment[] = [
     {
       filename: input.pdfFilename,
       content: input.pdfBase64,
@@ -36,15 +44,6 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
       content: input.salesSignatureBase64,
       contentType: 'image/png',
       cid: 'ain-sales-signature',
-      encoding: 'base64',
-    });
-  }
-  if (input.financeSignatureBase64) {
-    attachments.push({
-      filename: 'ain-finance-signature.png',
-      content: input.financeSignatureBase64,
-      contentType: 'image/png',
-      cid: 'ain-finance-signature',
       encoding: 'base64',
     });
   }

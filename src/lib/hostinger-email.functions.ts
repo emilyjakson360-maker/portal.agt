@@ -28,10 +28,9 @@ const SendInput = z.object({
   pdfBase64: z.string().min(16).max(14_000_000),
   salesSignatureBase64: z.string().min(16).max(3_000_000).optional(),
   financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
-  financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
 });
 type HostingerResult = { ok: true; mailboxes: string[] } | { ok: false; error: string };
-type SendResult = { ok: true; mailbox: string; messageId?: string } | { ok: false; error: string };
+type SendResult = { ok: true; mailbox: string; messageId?: string | undefined } | { ok: false; error: string };
 
 const DEFAULT_SALES_MAILBOX = 'sales@aingeneraltrading.com';
 const DEFAULT_FINANCE_MAILBOX = 'finance@aingeneraltrading.com';
@@ -100,7 +99,7 @@ export const sendHostingerEmail = createServerFn({ method: 'POST' })
           filename: attachment.filename,
           content: Buffer.from(attachment.content, 'base64'),
           contentType: attachment.contentType,
-          cid: 'cid' in attachment ? attachment.cid : undefined,
+          ...(attachment.cid ? { cid: attachment.cid } : {}),
         })),
       });
       const accepted = Array.isArray(sent.accepted) ? sent.accepted : [];
@@ -111,7 +110,8 @@ export const sendHostingerEmail = createServerFn({ method: 'POST' })
       if (accepted.length === 0) {
         return { ok: false, error: 'Hostinger did not accept any recipients for delivery.' };
       }
-      return { ok: true, mailbox, messageId: typeof sent.messageId === 'string' ? sent.messageId : undefined };
+      if (typeof sent.messageId === 'string') return { ok: true, mailbox, messageId: sent.messageId };
+      return { ok: true, mailbox };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Hostinger could not send the email.' };
     }
