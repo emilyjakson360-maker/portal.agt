@@ -1,3 +1,5 @@
+import type { DocumentRecord } from "./types";
+
 export const MAX_RECENT_TAX_INVOICES = 10;
 
 type StorageAdapter = Pick<Storage, "getItem" | "setItem">;
@@ -33,4 +35,41 @@ export function rememberRecentTaxInvoice(
   const updated = [number, ...recent.filter((item) => item !== number)].slice(0, MAX_RECENT_TAX_INVOICES);
   storage.setItem(storageKey(userId), JSON.stringify(updated));
   return updated;
+}
+
+export function filterRecentTaxInvoices(
+  documents: DocumentRecord[],
+  options: {
+    search?: string;
+    from?: string;
+    to?: string;
+    order?: "newest" | "oldest";
+  } = {},
+): DocumentRecord[] {
+  const search = (options.search ?? "").trim().toLowerCase();
+  const order = options.order ?? "newest";
+  return documents
+    .filter((document) => {
+      if (document.type !== "tax_invoice") return false;
+      if (options.from && document.date < options.from) return false;
+      if (options.to && document.date > options.to) return false;
+      if (!search) return true;
+      const poNumber = document.reference?.trim() ?? "";
+      const itemText = document.items.map((item) => `${item.description} ${item.details}`).join(" ");
+      return [
+        document.number,
+        document.customer.company_name,
+        document.customer.contact_person,
+        poNumber,
+        document.project_id,
+        document.quotation_ref,
+        itemText,
+      ].some((value) => value.toLowerCase().includes(search));
+    })
+    .sort((a, b) => {
+      const dateOrder = a.date.localeCompare(b.date);
+      if (dateOrder !== 0) return order === "oldest" ? dateOrder : -dateOrder;
+      const numberOrder = a.number.localeCompare(b.number);
+      return order === "oldest" ? numberOrder : -numberOrder;
+    });
 }

@@ -152,6 +152,36 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   const totals = useMemo(() => computeTotals(doc.items, doc.discount, doc.vat_enabled, doc.vat_rate), [doc.items, doc.discount, doc.vat_enabled, doc.vat_rate]);
 
   const set = <K extends keyof DocumentRecord>(k: K, v: DocumentRecord[K]) => setDoc((d) => ({ ...d, [k]: v }));
+  const setInvoiceStatus = (value: "draft" | "issued" | "test") => {
+    if (value === "test") {
+      if (doc.cloud_saved) {
+        toast.error("This saved Cloud invoice is real and cannot be changed into a test invoice.");
+        return;
+      }
+      const random = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      setDoc((d) => ({
+        ...d,
+        status: "draft",
+        invoice_test_mode: true,
+        automatic_number: false,
+        cloud_saved: false,
+        number: `TEST-INV-${random}`,
+      }));
+      return;
+    }
+    if (!isNew && doc.invoice_test_mode) {
+      toast.error("A saved test invoice must remain Test / Dummy. Create a new tax invoice for a real serial number.");
+      return;
+    }
+    setDoc((d) => ({
+      ...d,
+      status: value,
+      invoice_test_mode: false,
+      number: d.invoice_test_mode && isNew && autoNumber ? autoNumber : d.number,
+      automatic_number: d.invoice_test_mode && isNew && autoNumber ? true : d.automatic_number,
+      cloud_saved: d.cloud_saved && d.invoice_test_mode ? false : d.cloud_saved,
+    }));
+  };
   const setCustomer = <K extends keyof CustomerInfo>(k: K, v: string) =>
     setDoc((d) => ({ ...d, customer: { ...d.customer, [k]: v } }));
   const setItem = (id: string, patch: Partial<LineItem>) =>
@@ -173,7 +203,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   async function persist(status: DocStatus): Promise<DocumentRecord | null> {
     if (TEMPLATE_ONLY_MODE) { toast.message("Template-only mode: download your PDF to keep a copy. Changes are not saved."); return null; }
     if (submitting.current) return null;
-    if (doc.type !== "quotation" && !account.user) { account.openSignIn(); toast.error("Sign in to save invoices and delivery notes."); return null; }
+    if (doc.type !== "quotation" && !account.user && !doc.invoice_test_mode) { account.openSignIn(); toast.error("Sign in to save invoices and delivery notes."); return null; }
     const validation = validateDocument(doc);
     if (validation) { toast.error(validation); return null; }
     const number = doc.cloud_saved ? initial.number : doc.number.trim();
@@ -185,7 +215,9 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       toast.error("Please enter the customer company name.");
       return null;
     }
-    const clash = documents.find((d) => d.type === doc.type && d.id !== doc.id && d.number.trim().toLowerCase() === number.toLowerCase());
+    const clash = !doc.invoice_test_mode
+      ? documents.find((d) => d.type === doc.type && !d.invoice_test_mode && d.id !== doc.id && d.number.trim().toLowerCase() === number.toLowerCase())
+      : undefined;
     if (clash && !doc.automatic_number) {
       toast.error(`${DOC_LABEL[doc.type]} number ${number} is already used. Please choose another number.`);
       return null;
@@ -204,7 +236,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
         }
       }
       const saved = await saveDoc.mutateAsync({ ...doc, number, status, customer_id: customerId, pdf_settings: settings });
-      if (saved.type === "tax_invoice" && userId) {
+      if (saved.type === "tax_invoice" && userId && !saved.invoice_test_mode) {
         try {
           await syncTaxInvoiceProfitLoss(saved);
           await queryClient.invalidateQueries({ queryKey: ["profit-loss-records"] });
@@ -342,7 +374,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
         </AlertDialogContent>
       </AlertDialog>
       {!TEMPLATE_ONLY_MODE && <Button variant={doc.type === "quotation" ? "outline" : "brand"} size="sm" onClick={onSaveDraft} disabled={saving}>
-        <Save className="h-4 w-4" /> {saving ? "Saving…" : doc.type === "quotation" ? "Save Draft" : doc.type === "tax_invoice" ? doc.status === "issued" ? "Save Finalized" : "Save Draft" : "Save"}
+        <Save className="h-4 w-4" /> {saving ? "Saving…" : doc.type === "quotation" ? "Save Draft" : doc.type === "tax_invoice" ? doc.invoice_test_mode ? "Save Test Invoice" : doc.status === "issued" ? "Save Finalized" : "Save Draft" : "Save"}
       </Button>}
       <Button variant="outline" size="sm" onClick={onGenerate} disabled={saving}>
         <FileCheck2 className="h-4 w-4" /> {doc.type === "tax_invoice" ? "Save & Generate PDF" : "Generate PDF"}
@@ -444,10 +476,11 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
             <Input id="d-date" type="date" value={doc.date} onChange={(e) => set("date", e.target.value)} />
           </Field>
           {doc.type === "tax_invoice" && (
-            <Field label="Invoice status" htmlFor="invoice-status" hint="Saving a draft or finalized invoice permanently reserves its number.">
-              <select id="invoice-status" value={doc.status} onChange={(e) => set("status", e.target.value === "issued" ? "issued" : "draft")} className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <Field label="Invoice status" htmlFor="invoice-status" hint={doc.invoice_test_mode ? "Test invoices use random numbers and do not reserve or change real invoice serial numbers." : "Saving a draft or finalized invoice permanently reserves its number."}>
+              <select id="invoice-status" value={doc.invoice_test_mode ? "test" : doc.status} onChange={(e) => setInvoiceStatus(e.target.value as "draft" | "issued" | "test")} className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                 <option value="draft">Draft</option>
                 <option value="issued">Finalized</option>
+                <option value="test">Test / Dummy</option>
               </select>
             </Field>
           )}

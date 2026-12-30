@@ -45,7 +45,7 @@ This project is a TanStack Start application with server routes. Vercel is confi
    Use the same Supabase project URL and publishable key for both pairs.
 4. Redeploy the project after adding the variables.
 
-For features that call Lovable/Hostinger server integrations, also add the service variables managed for that environment, such as `SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, `UDC_HOSTINGER_MAIL_API_KEY`, and `LOVABLE_CRON_SECRET` where applicable. Never add a service-role or API key to a `VITE_` variable.
+For server integrations, add service variables for that environment, such as `SUPABASE_SERVICE_ROLE_KEY` and `LOVABLE_CRON_SECRET`. For Hostinger SMTP, add the server-only `HOSTINGER_SMTP_HOST`, `HOSTINGER_SMTP_PORT`, `HOSTINGER_SMTP_SECURE`, `HOSTINGER_SMTP_USER`, and `HOSTINGER_SMTP_PASSWORD` values. Use `HOSTINGER_SALES_SMTP_USER/PASSWORD` and `HOSTINGER_FINANCE_SMTP_USER/PASSWORD` only when the two mailboxes use separate SMTP accounts. Never add a password or API key to a `VITE_` variable.
 
 Before pushing, verify the production build:
 

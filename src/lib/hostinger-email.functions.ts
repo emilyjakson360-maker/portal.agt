@@ -1,10 +1,10 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import nodemailer from 'nodemailer';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hostingerMailboxForDocument } from './email-compose';
 import { buildHostingerMessage } from './hostinger-email';
 
-const GATEWAY_URL = 'https://connector-gateway.lovable.dev/udc_hostinger_mail';
 const DOC_TYPES = ['quotation', 'delivery_note', 'tax_invoice'] as const;
 const Fields = z.object({
   to: z.string().max(2000),
@@ -29,40 +29,36 @@ const SendInput = z.object({
   logoBase64: z.string().min(16).max(3_000_000),
   logoContentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
 });
-const Account = z.object({
-  data: z.object({
-    mailboxes: z.array(z.object({ resourceId: z.string(), address: z.string().email() })),
-  }),
-});
-
-type Mailbox = z.infer<typeof Account>['data']['mailboxes'][number];
 type HostingerResult = { ok: true; mailboxes: string[] } | { ok: false; error: string };
 type SendResult = { ok: true; mailbox: string } | { ok: false; error: string };
 
-async function hostingerRequest(path: string, init?: RequestInit): Promise<string> {
-  const lovableKey = process.env['LOVABLE_API_KEY'];
-  const connectionKey = process.env['UDC_HOSTINGER_MAIL_API_KEY'];
-  if (!lovableKey || !connectionKey) throw new Error('Hostinger is not connected. Ask the owner to check the Hostinger Mail connection.');
-  const response = await fetch(`${GATEWAY_URL}${path}`, {
-    ...init,
-    redirect: 'manual',
-    headers: {
-      Authorization: `Bearer ${lovableKey}`,
-      'X-Connection-Api-Key': connectionKey,
-      'Content-Type': 'application/json',
-    },
-  });
-  const body = await response.text();
-  if (!response.ok) {
-    console.error(`Hostinger request failed [${response.status}]: ${body}`);
-    throw new Error(`Hostinger request failed (${response.status}): ${body || response.statusText}`.slice(0, 1200));
-  }
-  return body;
+const DEFAULT_SALES_MAILBOX = 'sales@aingeneraltrading.com';
+const DEFAULT_FINANCE_MAILBOX = 'finance@aingeneraltrading.com';
+
+function smtpText(name: string, fallback = ''): string {
+  return (process.env[name] || fallback).trim();
 }
 
-async function availableMailboxes(): Promise<Mailbox[]> {
-  const body = await hostingerRequest('/api/v1/me');
-  return Account.parse(JSON.parse(body)).data.mailboxes;
+function smtpConfig(address: string) {
+  const isSales = address.toLowerCase() === smtpText('HOSTINGER_SALES_EMAIL', DEFAULT_SALES_MAILBOX).toLowerCase();
+  const host = smtpText('HOSTINGER_SMTP_HOST', 'smtp.hostinger.com');
+  const port = Number(smtpText('HOSTINGER_SMTP_PORT', '465'));
+  const secure = smtpText('HOSTINGER_SMTP_SECURE', 'true').toLowerCase() !== 'false';
+  const user = smtpText(isSales ? 'HOSTINGER_SALES_SMTP_USER' : 'HOSTINGER_FINANCE_SMTP_USER')
+    || smtpText('HOSTINGER_SMTP_USER');
+  const pass = smtpText(isSales ? 'HOSTINGER_SALES_SMTP_PASSWORD' : 'HOSTINGER_FINANCE_SMTP_PASSWORD')
+    || smtpText('HOSTINGER_SMTP_PASSWORD');
+  if (!host || !Number.isInteger(port) || port < 1 || !user || !pass) {
+    throw new Error('Hostinger SMTP is not configured. Add the Hostinger SMTP settings in the server environment.');
+  }
+  return { host, port, secure, auth: { user, pass } };
+}
+
+function availableMailboxes(): string[] {
+  return [
+    smtpText('HOSTINGER_SALES_EMAIL', DEFAULT_SALES_MAILBOX).toLowerCase(),
+    smtpText('HOSTINGER_FINANCE_EMAIL', DEFAULT_FINANCE_MAILBOX).toLowerCase(),
+  ].filter((address, index, all) => Boolean(address) && all.indexOf(address) === index);
 }
 
 export const listHostingerMailboxes = createServerFn({ method: 'GET' })
@@ -71,8 +67,9 @@ export const listHostingerMailboxes = createServerFn({ method: 'GET' })
     const { data: approved, error: accessError } = await context.supabase.rpc('is_approved_member', { _user_id: context.userId });
     if (accessError || approved !== true) return { ok: false, error: 'Only approved members can use company email.' };
     try {
-      const mailboxes = await availableMailboxes();
-      return { ok: true, mailboxes: mailboxes.map(mailbox => mailbox.address.toLowerCase()) };
+      const mailboxes = availableMailboxes();
+      for (const mailbox of mailboxes) smtpConfig(mailbox);
+      return { ok: true, mailboxes };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Could not check the Hostinger connection.' };
     }
@@ -86,14 +83,26 @@ export const sendHostingerEmail = createServerFn({ method: 'POST' })
     if (accessError || approved !== true) return { ok: false, error: 'Only approved members can send company email.' };
     try {
       const expectedAddress = hostingerMailboxForDocument(data.documentType);
-      const mailbox = (await availableMailboxes()).find(item => item.address.toLowerCase() === expectedAddress);
-      if (!mailbox) return { ok: false, error: `The Hostinger API token cannot access ${expectedAddress}. Reconnect with a token that includes both company mailboxes.` };
+      const mailbox = availableMailboxes().find(item => item === expectedAddress);
+      if (!mailbox) return { ok: false, error: `The Hostinger SMTP settings do not include ${expectedAddress}.` };
       const payload = buildHostingerMessage(data);
-      await hostingerRequest(`/api/v1/mailboxes/${encodeURIComponent(mailbox.resourceId)}/send`, {
-        method: 'POST',
-        body: JSON.stringify(payload),
+      const transporter = nodemailer.createTransport(smtpConfig(mailbox));
+      await transporter.sendMail({
+        from: { name: payload.displayName, address: mailbox },
+        to: payload.to,
+        cc: payload.cc,
+        bcc: payload.bcc,
+        subject: payload.subject,
+        text: payload.text,
+        html: payload.html,
+        attachments: payload.attachments.map(attachment => ({
+          filename: attachment.filename,
+          content: Buffer.from(attachment.content, 'base64'),
+          contentType: attachment.contentType,
+          cid: 'cid' in attachment ? attachment.cid : undefined,
+        })),
       });
-      return { ok: true, mailbox: mailbox.address };
+      return { ok: true, mailbox };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Hostinger could not send the email.' };
     }

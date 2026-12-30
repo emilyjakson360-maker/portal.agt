@@ -65,7 +65,7 @@ export async function listDocuments(): Promise<DocumentRecord[]> {
 export async function migrateLocalDocuments() {
   const [local, remote, settings] = await Promise.all([listLocalDocuments(), cloudRows(), getSettings()]);
   const ids = new Set(remote.map(r => r.id));
-  return copyLocalDocuments(local.filter(d => d.type !== "quotation" && !ids.has(d.id)), settings);
+  return copyLocalDocuments(local.filter(d => d.type !== "quotation" && !d.invoice_test_mode && !ids.has(d.id)), settings);
 }
 export async function getDocument(id: string): Promise<DocumentRecord | null> {
   const remote = await cloudDocument(id);
@@ -76,6 +76,17 @@ export async function getDocument(id: string): Promise<DocumentRecord | null> {
 export async function putDocument(doc: DocumentRecord): Promise<DocumentRecord> {
   const validation = validateDocument(doc);
   if (validation) throw new Error(validation);
+  if (doc.type === "tax_invoice" && doc.invoice_test_mode) {
+    const rec: DocumentRecord = {
+      ...doc,
+      cloud_saved: false,
+      automatic_number: false,
+      totals: computeTotals(doc.items, doc.discount, doc.vat_enabled, doc.vat_rate),
+      updated_at: new Date().toISOString(),
+    };
+    await tx("documents", "readwrite", (s) => s.put(rec));
+    return rec;
+  }
   if (doc.type !== "quotation") {
     if (!(await currentUser())) throw new Error("Sign in to save invoices and delivery notes.");
     const [local, remote] = await Promise.all([listLocalDocuments(), cloudRows()]);
@@ -94,6 +105,10 @@ export async function putDocument(doc: DocumentRecord): Promise<DocumentRecord> 
 export async function deleteDocument(id: string) {
   const d = await getDocument(id);
   if (d?.cloud_saved) return removeCloudDocument(id);
+  if (d?.invoice_test_mode) {
+    await tx("documents", "readwrite", (s) => s.delete(id));
+    return;
+  }
   if (d && d.type !== "quotation") throw new Error("Copy this document to Cloud before deleting so its number remains reserved.");
   await tx("documents", "readwrite", (s) => s.delete(id));
 }

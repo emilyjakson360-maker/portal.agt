@@ -14,7 +14,9 @@ import { Route as AinControlAccessRouteImport } from './routes/ain-control-acces
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MyProfileRouteImport } from './routes/my-profile'
 import { Route as ProfitlossRouteImport } from './routes/profitloss'
+import { Route as RecentInvoicesRouteImport } from './routes/recent-invoices'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatementOfAccountRouteImport } from './routes/statement-of-account'
 import { Route as CreateTypeRouteImport } from './routes/create.$type'
@@ -47,9 +49,19 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyProfileRoute = MyProfileRouteImport.update({
+  id: '/my-profile',
+  path: '/my-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfitlossRoute = ProfitlossRouteImport.update({
   id: '/profitloss',
   path: '/profitloss',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecentInvoicesRoute = RecentInvoicesRouteImport.update({
+  id: '/recent-invoices',
+  path: '/recent-invoices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -89,7 +101,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/customers': typeof CustomersRoute
   '/login': typeof LoginRoute
+  '/my-profile': typeof MyProfileRoute
   '/profitloss': typeof ProfitlossRoute
+  '/recent-invoices': typeof RecentInvoicesRoute
   '/settings': typeof SettingsRoute
   '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
@@ -103,7 +117,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/customers': typeof CustomersRoute
   '/login': typeof LoginRoute
+  '/my-profile': typeof MyProfileRoute
   '/profitloss': typeof ProfitlossRoute
+  '/recent-invoices': typeof RecentInvoicesRoute
   '/settings': typeof SettingsRoute
   '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
@@ -118,7 +134,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/customers': typeof CustomersRoute
   '/login': typeof LoginRoute
+  '/my-profile': typeof MyProfileRoute
   '/profitloss': typeof ProfitlossRoute
+  '/recent-invoices': typeof RecentInvoicesRoute
   '/settings': typeof SettingsRoute
   '/statement-of-account': typeof StatementOfAccountRoute
   '/create/$type': typeof CreateTypeRoute
@@ -134,7 +152,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/customers'
     | '/login'
+    | '/my-profile'
     | '/profitloss'
+    | '/recent-invoices'
     | '/settings'
     | '/statement-of-account'
     | '/create/$type'
@@ -148,7 +168,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/customers'
     | '/login'
+    | '/my-profile'
     | '/profitloss'
+    | '/recent-invoices'
     | '/settings'
     | '/statement-of-account'
     | '/create/$type'
@@ -162,7 +184,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/customers'
     | '/login'
+    | '/my-profile'
     | '/profitloss'
+    | '/recent-invoices'
     | '/settings'
     | '/statement-of-account'
     | '/create/$type'
@@ -177,7 +201,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CustomersRoute: typeof CustomersRoute
   LoginRoute: typeof LoginRoute
+  MyProfileRoute: typeof MyProfileRoute
   ProfitlossRoute: typeof ProfitlossRoute
+  RecentInvoicesRoute: typeof RecentInvoicesRoute
   SettingsRoute: typeof SettingsRoute
   StatementOfAccountRoute: typeof StatementOfAccountRoute
   CreateTypeRoute: typeof CreateTypeRoute
@@ -223,11 +249,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-profile': {
+      id: '/my-profile'
+      path: '/my-profile'
+      fullPath: '/my-profile'
+      preLoaderRoute: typeof MyProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profitloss': {
       id: '/profitloss'
       path: '/profitloss'
       fullPath: '/profitloss'
       preLoaderRoute: typeof ProfitlossRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recent-invoices': {
+      id: '/recent-invoices'
+      path: '/recent-invoices'
+      fullPath: '/recent-invoices'
+      preLoaderRoute: typeof RecentInvoicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -281,7 +321,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CustomersRoute: CustomersRoute,
   LoginRoute: LoginRoute,
+  MyProfileRoute: MyProfileRoute,
   ProfitlossRoute: ProfitlossRoute,
+  RecentInvoicesRoute: RecentInvoicesRoute,
   SettingsRoute: SettingsRoute,
   StatementOfAccountRoute: StatementOfAccountRoute,
   CreateTypeRoute: CreateTypeRoute,

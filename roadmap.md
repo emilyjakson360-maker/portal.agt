@@ -7,4 +7,4 @@
 - [x] Apply the Lovable Cloud schema, access rules, and document-number functions.
 - [x] Verify the build, automated tests, routes, PDF previews, representative data flows, and live AI import.
 - [ ] Import existing Cloud records and user identities — waiting on the user's exports.
-- [ ] Verify live Hostinger Mail sending — waiting on a Hostinger Mail connection.
+- [ ] Verify live Hostinger SMTP sending — waiting on the server-only SMTP configuration.

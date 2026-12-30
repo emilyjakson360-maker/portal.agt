@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { countUnreadActivities, listRecentWorkspaceActivity, type RecentActivity } from "@/lib/recent-activity";
 import { useDocuments, useCustomers } from "@/lib/queries";
 import { useProfitLossRecords } from "@/lib/profit-loss-queries";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const pageTitles: Record<string, string> = {
   "/": "Dashboard",
@@ -43,6 +44,8 @@ const pageTitles: Record<string, string> = {
   "/settings": "Company Settings",
   "/ain-control-access": "Owner panel",
   "/statement-of-account": "Statement of Account",
+  "/my-profile": "My Profile",
+  "/recent-invoices": "Recent Invoices",
 };
 
 type HeaderPath = "/" | "/profitloss" | "/documents" | "/customers" | "/settings" | "/statement-of-account";
@@ -602,7 +605,14 @@ function ProfileMenu() {
   const { user, openSignIn, loading } = useAccount();
   const signOut = useSignOut();
   const label = user?.email ?? "Account";
-  const initials = user?.email?.slice(0, 1).toUpperCase() ?? null;
+  const fullName = typeof user?.user_metadata.full_name === "string" ? user.user_metadata.full_name : "";
+  const profileImage = typeof user?.user_metadata.profile_image === "string" ? user.user_metadata.profile_image : null;
+  const initials = (fullName || user?.email || "U")
+    .split(/[\s@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "U";
 
   return (
     <DropdownMenu>
@@ -611,14 +621,27 @@ function ProfileMenu() {
           type="button"
           aria-label={label}
           title={label}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#214B76] text-xs font-semibold text-white shadow-sm ring-1 ring-white/10 transition-colors hover:bg-[#2A5D8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#214B76] text-xs font-semibold text-white shadow-sm ring-1 ring-white/10 transition-colors hover:bg-[#2A5D8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {initials ?? <UserRound className="h-4 w-4" />}
+          {user ? (
+            <Avatar className="h-9 w-9">
+              {profileImage && <AvatarImage src={profileImage} alt={fullName || label} />}
+              <AvatarFallback className="bg-[#214B76] text-xs font-semibold text-white">{initials}</AvatarFallback>
+            </Avatar>
+          ) : <UserRound className="h-4 w-4" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="truncate font-normal">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {user && (
+          <DropdownMenuItem asChild>
+            <Link to="/my-profile">
+              <UserRound className="h-4 w-4" />
+              My Profile
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           disabled={loading}
           onSelect={() => {

@@ -199,6 +199,23 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={path === "/recent-invoices"}
+                  tooltip="Recent Invoices"
+                  className={
+                    path === "/recent-invoices"
+                      ? "relative bg-sidebar-accent text-sidebar-accent-foreground shadow-sm before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      : undefined
+                  }
+                >
+                  <Link to="/recent-invoices" onClick={close}>
+                    <Receipt className="h-4 w-4" />
+                    <span>Recent Invoices</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -286,9 +303,20 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               )}
               <SidebarMenuItem>
-                <SidebarMenuButton disabled tooltip="My Profile">
-                  <UserRound className="h-4 w-4" />
-                  <span>My Profile</span>
+                <SidebarMenuButton
+                  asChild
+                  isActive={path === "/my-profile"}
+                  tooltip="My Profile"
+                  className={
+                    path === "/my-profile"
+                      ? "relative bg-sidebar-accent text-sidebar-accent-foreground shadow-sm before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-r-full before:bg-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground/75 transition duration-200 hover:translate-x-0.5 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+                  }
+                >
+                  <Link to="/my-profile" onClick={close}>
+                    <UserRound className="h-4 w-4" />
+                    <span>My Profile</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
