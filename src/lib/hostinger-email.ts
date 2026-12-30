@@ -14,6 +14,8 @@ export type HostingerMessageInput = {
   logoBase64: string;
   logoContentType: string;
   salesSignatureBase64?: string;
+  financeSignatureBase64?: string;
+  financeSignatureBase64?: string;
 };
 
 /** Builds Hostinger's documented send payload with the exact current PDF and an inline company logo. */
@@ -44,6 +46,24 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
       content: input.salesSignatureBase64,
       contentType: 'image/png',
       cid: 'ain-sales-signature',
+      encoding: 'base64',
+    });
+  }
+  if (input.financeSignatureBase64) {
+    attachments.push({
+      filename: 'ain-finance-signature.png',
+      content: input.financeSignatureBase64,
+      contentType: 'image/png',
+      cid: 'ain-finance-signature',
+      encoding: 'base64',
+    });
+  }
+  if (input.financeSignatureBase64) {
+    attachments.push({
+      filename: 'ain-finance-signature.png',
+      content: input.financeSignatureBase64,
+      contentType: 'image/png',
+      cid: 'ain-finance-signature',
       encoding: 'base64',
     });
   }

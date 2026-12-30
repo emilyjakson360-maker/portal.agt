@@ -42,13 +42,14 @@ export function initialEmailFields(doc: DocumentRecord): EmailFields {
 export function companySignatureText(company: EmailCompany): string {
   const isSales = company.email.toLowerCase() === 'sales@aingeneraltrading.com';
   return [
+    'Regards',
     company.name,
     isSales ? 'Sales Department' : 'Finance Department',
-    'Reliable Source. Trusted Partnerships. Lasting Value.',
+    'Reliable Sourcing. Trusted Partnerships. Lasting Value.',
     '+971 56 489 1899',
     company.email,
-    'aintradegen@gmail.com',
     'www.aingeneraltrading.com',
+    'Sharjah Media City, Sharjah, UAE',
   ]
     .filter(Boolean)
     .join('\n');
@@ -113,11 +114,19 @@ export function createEmailHtml(message: string, company?: EmailCompany): string
         : '/ain-sales-signature.png');
     return `<div style="font-family:'Segoe UI',Arial,sans-serif">${body}<br><br>Regards,<br><br><div style="font-family:'Segoe UI',Arial,sans-serif;color:#0b2d78;font-size:20px;font-weight:700;letter-spacing:0.2px">AIN GENERAL TRADING LLC</div><div style="font-family:Georgia,'Times New Roman',serif;color:#008a45;font-size:16px;font-style:italic;font-weight:700;margin-top:2px">Sales Department</div><div style="color:#69758a;font-size:13px;margin-top:3px">Reliable Sourcing. Trusted Partnerships. Lasting Value.</div><div style="font-size:13px;margin-top:8px"><a href="tel:+971564891899" style="color:#0b2d78;text-decoration:none">📞 +971 56 489 1899</a><br><a href="mailto:sales@aingeneraltrading.com" style="color:#008a45;text-decoration:underline">✉️ sales@aingeneraltrading.com</a><br><a href="mailto:aintradegen@gmail.com" style="color:#008a45;text-decoration:underline">✉️ aintradegen@gmail.com</a><br><a href="https://www.aingeneraltrading.com" style="color:#008a45;text-decoration:underline">🌐 www.aingeneraltrading.com</a></div><img src="${escapeHtml(signatureUrl)}" alt="AIN General Trading corporate banner" width="720" style="display:block;width:720px;max-width:720px;height:auto;margin-top:10px"></div>`;
   }
-  const details = [company.address, company.trn ? `TRN: ${company.trn}` : '', company.email]
-    .filter(Boolean)
-    .map(line => `<div>${escapeHtml(line)}</div>`)
-    .join('');
-  return `<div style="font-family:Arial,sans-serif">${body}<br><br><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:top;padding-right:12px"><img src="${escapeHtml(absoluteLogoUrl(company.logoUrl))}" width="72" alt="${escapeHtml(company.name)}" style="display:block;width:72px;height:auto;max-height:72px;object-fit:contain"></td><td style="vertical-align:top"><strong>${escapeHtml(company.name)}</strong>${details}</td></tr></table></div>`;
+  const isFinance = company.email.toLowerCase() === 'finance@aingeneraltrading.com';
+  if (isFinance) {
+    const financeSignatureUrl = company.logoUrl.startsWith('cid:')
+      ? 'cid:ain-finance-signature'
+      : (typeof window !== 'undefined'
+        ? new URL('/ain-finance-signature.png', window.location.origin).toString()
+        : '/ain-finance-signature.png');
+    return `<div style="font-family:'Segoe UI',Arial,sans-serif">${body}<br><br>Regards,<br><br><div style="font-family:'Segoe UI',Arial,sans-serif;color:#0b2d78;font-size:20px;font-weight:700;letter-spacing:0.2px">AIN GENERAL TRADING LLC</div><div style="font-family:Georgia,'Times New Roman',serif;color:#008a45;font-size:16px;font-style:italic;font-weight:700;margin-top:2px">Finance Department</div><div style="color:#69758a;font-size:13px;margin-top:3px">Reliable Sourcing. Trusted Partnerships. Lasting Value.</div><div style="font-size:13px;margin-top:8px"><a href="tel:+971564891899" style="color:#0b2d78;text-decoration:none">📞 +971 56 489 1899</a><br><a href="mailto:finance@aingeneraltrading.com" style="color:#008a45;text-decoration:underline">✉️ finance@aingeneraltrading.com</a><br><a href="mailto:aintradegen@gmail.com" style="color:#008a45;text-decoration:underline">✉️ aintradegen@gmail.com</a><br><a href="https://www.aingeneraltrading.com" style="color:#008a45;text-decoration:underline">🌐 www.aingeneraltrading.com</a></div><img src="${escapeHtml(financeSignatureUrl)}" alt="AIN General Trading corporate banner" width="720" style="display:block;width:720px;max-width:720px;height:auto;margin-top:10px"></div>`;
+  }
+  const signatureUrl = typeof window !== 'undefined'
+    ? new URL('/ain-finance-signature.png', window.location.origin).toString()
+    : 'cid:ain-finance-signature';
+  return `<div style="font-family:'Segoe UI',Arial,sans-serif">${body}<br><br><div style="color:#0b2d78;font-size:13px;font-weight:700">Regards,</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:7px"><tr><td style="vertical-align:top;padding-right:14px"><img src="${escapeHtml(signatureUrl)}" alt="AIN General Trading Finance Department signature" width="210" style="display:block;width:210px;height:auto"></td><td style="vertical-align:top;border-left:2px solid #f2b51f;padding-left:14px"><div style="color:#0b2d78;font-size:20px;font-weight:700;letter-spacing:0.2px">${escapeHtml(company.name)}</div><div style="color:#008a45;font-size:16px;font-weight:700;margin-top:3px">Finance Department</div><div style="color:#69758a;font-size:13px;font-style:italic;margin-top:4px">Reliable Sourcing. Trusted Partnerships. Lasting Value.</div><div style="font-size:13px;line-height:1.7;margin-top:8px"><a href="tel:+971564891899" style="color:#0b2d78;text-decoration:none">&#128222; +971 56 489 1899</a><br><a href="mailto:finance@aingeneraltrading.com" style="color:#008a45;text-decoration:none">&#9993; finance@aingeneraltrading.com</a><br><a href="https://www.aingeneraltrading.com" style="color:#008a45;text-decoration:none">&#127760; www.aingeneraltrading.com</a><br><span style="color:#69758a">&#128205; Sharjah Media City, Sharjah, UAE</span></div></td></tr></table></div>`;
 }
 
 /** Portable unsent email file: exact PDF bytes, editable recipients, and branded text/HTML signatures. */

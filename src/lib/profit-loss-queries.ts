@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount } from "@/components/app/AccountControls";
 import type { ProfitLossRecord, ProfitLossRecordInput } from "./profit-loss";
+import { listProfitLossRecords as listLegacyProfitLossRecords } from "./profit-loss";
 import {
   clearProfitLossSessionCache,
   readProfitLossSessionCache,
@@ -41,7 +42,27 @@ async function loadProfitLossRecords(
     }
   }
 
-  const records = await listProfitLossRecords(signal);
+  let records: ProfitLossRecord[];
+  try {
+    records = await Promise.race([
+      listProfitLossRecords(signal),
+      new Promise<never>((_, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Cloud Profit & Loss loading timed out.")), 3000);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timeout);
+        }, { once: true });
+      }),
+    ]);
+  } catch (error) {
+    const cached = readProfitLossSessionCache(userId);
+    if (cached) return cached.records;
+    try {
+      return listLegacyProfitLossRecords();
+    } catch (legacyError) {
+      console.error("Could not load Profit & Loss records from Cloud or local backup.", error, legacyError);
+      throw error;
+    }
+  }
   try {
     writeProfitLossSessionCache(userId, records);
     refreshRequiredUserIds.delete(userId);
@@ -64,6 +85,7 @@ export function useProfitLossRecords() {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: false,
   });
   const { refetch } = query;
 

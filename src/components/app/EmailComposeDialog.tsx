@@ -115,10 +115,15 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       const contentType = logoResponse.headers.get('content-type')?.split(';')[0];
       const logoContentType = contentType === 'image/jpeg' || contentType === 'image/webp' ? contentType : 'image/png';
       let salesSignatureBase64: string | undefined;
+      let financeSignatureBase64: string | undefined;
       if (doc.type === 'quotation') {
         const signatureResponse = await fetch('/ain-sales-signature.png');
         if (!signatureResponse.ok) throw new Error('Could not load the Sales Department email signature.');
         salesSignatureBase64 = bytesToEmailBase64(new Uint8Array(await signatureResponse.arrayBuffer()));
+      } else {
+        const signatureResponse = await fetch('/ain-finance-signature.png');
+        if (!signatureResponse.ok) throw new Error('Could not load the Finance Department email signature.');
+        financeSignatureBase64 = bytesToEmailBase64(new Uint8Array(await signatureResponse.arrayBuffer()));
       }
       const result = await sendWithHostinger({ data: {
         documentType: doc.type,
@@ -129,6 +134,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         logoBase64: bytesToEmailBase64(logoBytes),
         logoContentType,
         ...(salesSignatureBase64 ? { salesSignatureBase64 } : {}),
+        ...(financeSignatureBase64 ? { financeSignatureBase64 } : {}),
       } });
       if (!result.ok) throw new Error(result.error);
       setSentMailbox(result.mailbox);
@@ -184,12 +190,18 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
           <Field label="Message" htmlFor="email-message"><Textarea id="email-message" rows={4} value={fields.message} onChange={e => updateFields({ message: e.target.value })} /></Field>
           {company && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="Company email signature">
             <p className="border-b bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Company signature included</p>
-            {doc.type === 'quotation'
-              ? <img src="/ain-sales-signature.png" alt="AIN General Trading Sales Department signature" className="block w-full" />
-              : <div className="flex items-start gap-3 p-3">
-                  <img src={company.logoUrl} alt={`${company.name} logo`} className="h-16 w-16 shrink-0 object-contain" />
-                  <div className="min-w-0 text-sm"><p className="font-semibold">{company.name}</p><p className="text-slate-600">Finance Department</p><p className="text-slate-600">{company.address}</p><p className="break-words text-slate-600">{company.email}</p></div>
-                </div>}
+            <div className="p-4">
+              <p className="text-lg font-bold text-[#0b2d78]">{company.name}</p>
+              <p className="mt-1 font-bold italic text-[#008a45]">{doc.type === 'quotation' ? 'Sales Department' : 'Finance Department'}</p>
+              <p className="mt-1 text-xs italic text-slate-500">Reliable Sourcing. Trusted Partnerships. Lasting Value.</p>
+              <div className="mt-2 space-y-1 text-xs">
+                <p><a className="font-medium text-[#0b2d78] no-underline" href="tel:+971564891899">📞 +971 56 489 1899</a></p>
+                <p><a className="font-medium text-[#008a45] no-underline" href={`mailto:${company.email}`}>✉️ {company.email}</a></p>
+                <p><a className="font-medium text-[#008a45] no-underline" href="mailto:aintradegen@gmail.com">✉️ aintradegen@gmail.com</a></p>
+                <p><a className="font-medium text-[#008a45] no-underline" href="https://www.aingeneraltrading.com">🌐 www.aingeneraltrading.com</a></p>
+              </div>
+              <img src={doc.type === 'quotation' ? '/ain-sales-signature.png' : '/ain-finance-signature.png'} alt={`${doc.type === 'quotation' ? 'Sales' : 'Finance'} Department signature`} className="mt-3 block w-full max-w-[720px]" />
+            </div>
           </div>}
           {sentMailbox && <p role="status" className="rounded-md border bg-muted p-3 text-sm">Hostinger accepted the email from <strong>{sentMailbox}</strong> for delivery. Delivery failures after acceptance are not reported to this app.</p>}
           {sendError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{sendError}</p>}

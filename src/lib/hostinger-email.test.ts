@@ -50,7 +50,7 @@ describe('Hostinger direct email payload', () => {
     expect(payload.cc).toEqual(['first@example.com', 'second@example.com']);
     expect(payload.bcc).toEqual(['private@example.com', 'archive@example.com']);
     expect(payload.subject).toBe('Quotation QT-0001');
-    expect(payload.text).toContain('Kind regards\n\nAIN GENERAL TRADING LLC');
+    expect(payload.text).toContain('Kind regards\n\nRegards\nAIN GENERAL TRADING LLC');
   });
 
   it('requires at least one recipient before Hostinger can accept the message', () => {

@@ -29,6 +29,8 @@ const SendInput = z.object({
   logoBase64: z.string().min(16).max(3_000_000),
   logoContentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
   salesSignatureBase64: z.string().min(16).max(3_000_000).optional(),
+  financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
+  financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
 });
 type HostingerResult = { ok: true; mailboxes: string[] } | { ok: false; error: string };
 type SendResult = { ok: true; mailbox: string; messageId?: string } | { ok: false; error: string };

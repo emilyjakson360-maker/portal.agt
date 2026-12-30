@@ -55,7 +55,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [qc]);
   const access = useQuery({
     queryKey: ['workspace-access', user?.id],
-    queryFn: myWorkspaceAccess,
+    queryFn: () => myWorkspaceAccess(user?.id),
     enabled: !!user,
     refetchOnWindowFocus: true,
     retry: 4,
@@ -75,13 +75,12 @@ export function useSignOut() {
   const qc = useQueryClient(); const navigate = useNavigate();
   return async () => {
     await qc.cancelQueries();
-    try {
-      await supabase.auth.signOut({ scope: 'local' });
-    } catch (error) {
+    void supabase.auth.signOut({ scope: 'local' }).catch((error) => {
       console.error('Could not contact Supabase during sign-out:', error);
-      toast.message('Signing out locally. Supabase could not be reached.');
-    } finally {
+    });
+    try {
       qc.clear();
+    } finally {
       void navigate({ to: '/login', search: { mode: 'signin' }, replace: true });
     }
   };

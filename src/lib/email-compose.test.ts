@@ -100,7 +100,18 @@ describe('Email recipients and company signature', () => {
     expect(html).toContain('/ain-sales-signature.png');
     expect(html).toContain('Sales Department');
     expect(html).toContain('sales@aingeneraltrading.com');
-    expect(emailMessageWithSignature('Kind regards', company)).toContain('Kind regards\n\nAIN GENERAL TRADING LLC');
+    expect(emailMessageWithSignature('Kind regards', company)).toContain('Kind regards\n\nRegards\nAIN GENERAL TRADING LLC');
+  });
+
+  it('uses the branded finance signature for invoices and delivery notes', () => {
+    const finance = { ...company, email: 'finance@aingeneraltrading.com' };
+    const attachment = { bytes: new TextEncoder().encode('%PDF-1.7'), filename: 'invoice.pdf' };
+    const file = createEmailFile({ to: 'customer@example.com', cc: '', bcc: '', subject: 'Invoice', message: 'Kind regards' }, attachment, finance);
+    const html = decodedHtml(file);
+    expect(html).toContain('Finance Department');
+    expect(html).toContain('finance@aingeneraltrading.com');
+    expect(html).toContain('Reliable Sourcing. Trusted Partnerships. Lasting Value.');
+    expect(html).toContain('www.aingeneraltrading.com');
   });
 
   it.each([
