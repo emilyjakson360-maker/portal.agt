@@ -24,7 +24,6 @@ import type { DocumentRecord, Settings } from '@/lib/types';
 
 export function EmailComposeDialog({ doc, settings, compact = false }: { doc: DocumentRecord; settings: Settings | undefined; compact?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [provider, setProvider] = useState<'gmail' | 'hostinger' | null>(null);
   const [fields, setFields] = useState<EmailFields>(EMPTY_EMAIL_FIELDS);
   const [attachment, setAttachment] = useState<EmailAttachment | null>(null);
   const [error, setError] = useState('');
@@ -58,7 +57,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   }
   function show() {
     providerGeneration.current += 1;
-    setProvider('hostinger'); setFields(initialEmailFields(doc)); setOpen(true);
+    setFields(initialEmailFields(doc)); setOpen(true);
     setHostingerReady(false); setHostingerChecking(false); setSendError(''); setSentMailbox(''); setSendBusy(false);
     void prepare();
     if (company) {
@@ -84,37 +83,15 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       setAttachment(null); setBusy(false); setHostingerChecking(false); setSendBusy(false);
     }
   }
-  function selectProvider(next: 'gmail' | 'hostinger') {
-    const current = ++providerGeneration.current;
-    setProvider(next); setSendError(''); setSentMailbox('');
-    if (next === 'gmail') {
-      setHostingerReady(false); setHostingerChecking(false);
-      return;
-    }
-    setHostingerReady(false); setHostingerChecking(true);
-    void checkMailboxes().then(result => {
-      if (providerGeneration.current !== current) return;
-      if (!result.ok) throw new Error(result.error);
-      const expected = company?.email.toLowerCase();
-      if (!expected || !result.mailboxes.includes(expected)) throw new Error(`The Hostinger connection cannot access ${company?.email}.`);
-      setHostingerReady(true);
-    }).catch(e => {
-      if (providerGeneration.current === current) setSendError(e instanceof Error ? e.message : 'Could not check Hostinger.');
-    }).finally(() => {
-      if (providerGeneration.current === current) setHostingerChecking(false);
-    });
-  }
   function updateFields(patch: Partial<EmailFields>) {
     setFields(current => ({ ...current, ...patch }));
     setSentMailbox(''); setSendError('');
   }
   function openWebmail() {
-    if (!attachment || !provider) return;
+    if (!attachment) return;
     try {
       // Open during the click, never after async generation: avoids blocked tabs.
-      const url = provider === 'gmail'
-        ? `https://mail.google.com/mail/?view=cm&fs=1&${new URLSearchParams({ to: fields.to, cc: fields.cc, bcc: fields.bcc, su: fields.subject, body: emailMessageWithSignature(fields.message, company) })}`
-        : 'https://mail.hostinger.com/';
+      const url = 'https://mail.hostinger.com/';
       const tab = window.open(url, '_blank');
       if (!tab) throw new Error('Allow pop-ups to open your email provider.');
       tab.opener = null;
@@ -133,7 +110,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       const logoContentType = contentType === 'image/jpeg' || contentType === 'image/webp' ? contentType : 'image/png';
       let salesSignatureBase64: string | undefined;
       if (doc.type === 'quotation') {
-        const signatureResponse = await fetch('/ain-sales-signature.svg');
+        const signatureResponse = await fetch('/ain-sales-signature.png');
         if (!signatureResponse.ok) throw new Error('Could not load the Sales Department email signature.');
         salesSignatureBase64 = bytesToEmailBase64(new Uint8Array(await signatureResponse.arrayBuffer()));
       }
@@ -160,27 +137,22 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       <Mail className="h-4 w-4" /> Send Email
     </Button>
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Send Email</DialogTitle>
-          <DialogDescription>{doc.number || 'Current document'} · Review before sending</DialogDescription>
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto gap-4 p-0">
+        <DialogHeader className="rounded-t-lg border-b bg-gradient-to-r from-[#081a3a] to-[#123a78] px-6 py-5 text-white">
+          <DialogTitle className="flex items-center gap-2 text-lg text-white"><Send className="h-5 w-5 text-[#f3b43f]" /> Send Email</DialogTitle>
+          <DialogDescription className="text-blue-100">{doc.number || 'Current document'} · Hostinger Business Email</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-2" aria-label="Email provider">
-          <Button variant={provider === 'gmail' ? 'default' : 'outline'} onClick={() => selectProvider('gmail')} aria-pressed={provider === 'gmail'}><Mail className="h-4 w-4" /> Gmail</Button>
-          <Button className="h-auto min-h-9 whitespace-normal" variant={provider === 'hostinger' ? 'default' : 'outline'} onClick={() => selectProvider('hostinger')} aria-pressed={provider === 'hostinger'}><Mail className="h-4 w-4 shrink-0" /> Hostinger Business Email</Button>
-        </div>
-        <div role="status" className="flex min-h-12 items-center gap-2 rounded-md border bg-muted p-3 text-sm">
+        <div className="px-6">
+        <div role="status" className="flex min-h-12 items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-sm">
           {busy ? <><Loader2 className="h-4 w-4 shrink-0 animate-spin" /> Preparing current PDF…</> : attachment ? <><FileCheck2 className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 break-words">{attachment.filename} · {(attachment.bytes.length / 1024).toFixed(1)} KB</span></> : <span className="text-destructive">{error || 'PDF unavailable'}</span>}
         </div>
         {error && <Button variant="outline" onClick={() => void prepare()}>Retry PDF</Button>}
-        {provider && <>
-          <p className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">
-            {provider === 'gmail'
-              ? 'Automatic Gmail draft attachments need the Gmail connection setup, which was skipped. For now, opening Gmail downloads this PDF; attach it manually.'
-              : `Direct sending uses ${company?.email}. Nothing is sent until you click Send now. Hostinger webmail remains available as a manual alternative.`}
+        <>
+          <p className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+            Direct sending uses <strong className="text-foreground">{company?.email}</strong>. Nothing is sent until you click Send now.
           </p>
-          {provider === 'hostinger' && hostingerChecking && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking {company?.email}…</p>}
-          {provider === 'hostinger' && hostingerReady && !sentMailbox && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-primary" /> {company?.email} is ready to send.</p>}
+          {hostingerChecking && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking {company?.email}…</p>}
+          {hostingerReady && !sentMailbox && <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" /> {company?.email} is ready to send</p>}
           <Field label="Recipient" htmlFor="email-to"><Input id="email-to" type="email" multiple value={fields.to} onChange={e => updateFields({ to: e.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="CC (separate multiple emails with commas)" htmlFor="email-cc"><Input id="email-cc" type="email" multiple placeholder="first@example.com, second@example.com" value={fields.cc} onChange={e => updateFields({ cc: e.target.value })} /></Field>
@@ -188,26 +160,23 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
           </div>
           <Field label="Subject" htmlFor="email-subject"><Input id="email-subject" value={fields.subject} onChange={e => updateFields({ subject: e.target.value })} /></Field>
           <Field label="Message" htmlFor="email-message"><Textarea id="email-message" rows={4} value={fields.message} onChange={e => updateFields({ message: e.target.value })} /></Field>
-          {company && <div className="rounded-md border bg-card p-3" aria-label="Company email signature">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Company signature included</p>
-            <div className="flex items-start gap-3">
-              <img src={company.logoUrl} alt={`${company.name} logo`} className="h-14 w-14 shrink-0 object-contain" />
-              <div className="min-w-0 text-sm">
-                <p className="font-semibold">{company.name}</p>
-                {company.address && <p className="text-muted-foreground">{company.address}</p>}
-                {company.trn && <p className="text-muted-foreground">TRN: {company.trn}</p>}
-                <p className="break-words text-muted-foreground">{company.email}</p>
-              </div>
-            </div>
+          {company && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="Company email signature">
+            <p className="border-b bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Company signature included</p>
+            {doc.type === 'quotation'
+              ? <img src="/ain-sales-signature.png" alt="AIN General Trading Sales Department signature" className="block w-full" />
+              : <div className="flex items-start gap-3 p-3">
+                  <img src={company.logoUrl} alt={`${company.name} logo`} className="h-16 w-16 shrink-0 object-contain" />
+                  <div className="min-w-0 text-sm"><p className="font-semibold">{company.name}</p><p className="text-slate-600">Finance Department</p><p className="text-slate-600">{company.address}</p><p className="break-words text-slate-600">{company.email}</p></div>
+                </div>}
           </div>}
           {sentMailbox && <p role="status" className="rounded-md border bg-muted p-3 text-sm">Hostinger accepted the email from <strong>{sentMailbox}</strong> for delivery. Delivery failures after acceptance are not reported to this app.</p>}
           {sendError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{sendError}</p>}
           <div className="flex flex-wrap gap-2">
-            {provider === 'hostinger' && <Button disabled={!attachment || busy || sendBusy || hostingerChecking || !hostingerReady || !hasRecipient || Boolean(sentMailbox)} onClick={() => void sendDirect()}>
+            <Button className="min-w-28" disabled={!attachment || busy || sendBusy || hostingerChecking || !hostingerReady || !hasRecipient || Boolean(sentMailbox)} onClick={() => void sendDirect()}>
               {sendBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {sendBusy ? 'Sending…' : sentMailbox ? 'Email accepted' : 'Send now'}
-            </Button>}
-            <Button variant="outline" disabled={!attachment || busy || sendBusy} onClick={openWebmail}><ExternalLink className="h-4 w-4" />Open {provider === 'gmail' ? 'Gmail' : 'Hostinger'}</Button>
+            </Button>
+            <Button variant="outline" disabled={!attachment || busy || sendBusy} onClick={openWebmail}><ExternalLink className="h-4 w-4" />Open Hostinger</Button>
             <Button variant="outline" disabled={!attachment || busy || sendBusy} onClick={() => {
               if (!attachment) return;
               try { downloadEmailFile(fields, attachment, company); toast.message('Unsent email file downloaded with the PDF and branded signature attached. Open it in a compatible mail app; no webmail draft was created.'); }
@@ -220,7 +189,8 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
             }}><Copy className="h-4 w-4" />Copy fields</Button>
           </div>
           <p className="text-xs text-muted-foreground">The email file includes the exact PDF and an HTML company signature with your logo. Direct Hostinger sending attaches both automatically; webmail still requires manual attachment.</p>
-        </>}
+        </>
+        </div>
       </DialogContent>
     </Dialog>
   </>;

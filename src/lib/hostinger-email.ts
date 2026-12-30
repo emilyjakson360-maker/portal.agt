@@ -40,9 +40,9 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
   ];
   if (input.salesSignatureBase64) {
     attachments.push({
-      filename: 'ain-sales-signature.svg',
+      filename: 'ain-sales-signature.png',
       content: input.salesSignatureBase64,
-      contentType: 'image/svg+xml',
+      contentType: 'image/png',
       cid: 'ain-sales-signature',
       encoding: 'base64',
     });

@@ -39,8 +39,8 @@ describe('Hostinger direct email payload', () => {
     expect(logo?.cid).toBe('ain-company-logo');
     expect(logo?.content).toBe(input.logoBase64);
     expect(payload.html).toContain('src="cid:ain-sales-signature"');
-    expect(payload.html).toContain('AIN GENERAL TRADING LLC');
-    expect(payload.html).toContain(company.address);
+    expect(payload.html).toContain('Regards');
+    expect(payload.html).toContain('Sales Department');
     expect(payload.html).toContain(company.email);
   });
 
