@@ -86,6 +86,8 @@ describe('Email recipients and company signature', () => {
   it('normalizes pasted and manual recipient lists', () => {
     expect(normalizeEmailInput('first@example.com second@example.com\nthird@example.com')).toBe('first@example.com, second@example.com, third@example.com');
     expect(mergePastedEmails('existing@example.com', 'first@example.com, second@example.com')).toBe('existing@example.com, first@example.com, second@example.com');
+    expect(normalizeEmailInput('hr@aingeneraltrading.com\noperations@aingeneraltrading.com\nmanagement@aingeneraltrading.com')).toBe('hr@aingeneraltrading.com, operations@aingeneraltrading.com, management@aingeneraltrading.com');
+    expect(normalizeEmailInput('person@gmail.com; person@outlook.com\nteam@custom-company.co.uk')).toBe('person@gmail.com, person@outlook.com, team@custom-company.co.uk');
   });
   it('supports multiple comma-separated CC and BCC recipients', () => {
     const attachment = { bytes: new TextEncoder().encode('%PDF-1.7'), filename: 'invoice.pdf' };

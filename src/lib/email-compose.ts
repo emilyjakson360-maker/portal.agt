@@ -83,8 +83,18 @@ function header(value: string): string {
   return `=?UTF-8?B?${bytesToEmailBase64(new TextEncoder().encode(value))}?=`;
 }
 export function parseEmailAddressList(value: string, label: string): string[] {
-  if (/[\r\n]/.test(value)) throw new Error(`${label} cannot contain line breaks.`);
-  const addresses = value.split(/[;,]/).map(address => address.trim()).filter(Boolean);
+  if (/[\r\n].*(?:bcc|cc|to|subject|from|reply-to)\s*:/i.test(value)) {
+    throw new Error(`${label} cannot contain line breaks or additional email headers.`);
+  }
+  const addresses = splitEmailAddresses(value);
+  if (!addresses.length && value.trim()) {
+    throw new Error(`Enter valid ${label.toLowerCase()} addresses separated by commas.`);
+  }
+  const tokens = value.split(/[,;\s\r\n]+/).map(address => address.trim()).filter(Boolean);
+  const emailPattern = /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+  if (tokens.some(address => address && !emailPattern.test(address))) {
+    throw new Error(`Enter valid ${label.toLowerCase()} addresses separated by commas.`);
+  }
   for (const address of addresses) {
     if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) {
       throw new Error(`Enter valid ${label.toLowerCase()} addresses separated by commas.`);
@@ -96,7 +106,7 @@ function addressList(value: string, label: string): string {
   return parseEmailAddressList(value, label).join(', ');
 }
 export function splitEmailAddresses(value: string): string[] {
-  const matches = value.match(/[^\s,;<>()]+@[^\s,;<>()]+/gi) ?? [];
+  const matches = value.match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? [];
   const seen = new Set<string>();
   const addresses: string[] = [];
   for (const address of matches) {
