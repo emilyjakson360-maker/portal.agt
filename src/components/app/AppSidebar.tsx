@@ -6,6 +6,7 @@ import {
   FileText,
   History,
   LayoutDashboard,
+  Mail,
   Receipt,
   ReceiptText,
   Settings,
@@ -213,6 +214,18 @@ export function AppSidebar() {
                   <Link to="/recent-invoices" onClick={close}>
                     <Receipt className="h-4 w-4" />
                     <span>Recent Invoices</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={path === "/recent-emails"}
+                  tooltip="Recent Emails"
+                >
+                  <Link to="/recent-emails" onClick={close}>
+                    <Mail className="h-4 w-4" />
+                    <span>Recent Emails</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

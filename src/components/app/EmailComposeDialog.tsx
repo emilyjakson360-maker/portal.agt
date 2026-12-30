@@ -21,6 +21,8 @@ import {
 } from '@/lib/email-compose';
 import { listHostingerMailboxes, sendHostingerEmail } from '@/lib/hostinger-email.functions';
 import type { DocumentRecord, Settings } from '@/lib/types';
+import { useAccount } from './AccountControls';
+import { readRecentRecipients, rememberSentEmail } from '@/lib/email-history';
 
 export function EmailComposeDialog({ doc, settings, compact = false }: { doc: DocumentRecord; settings: Settings | undefined; compact?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -33,6 +35,9 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   const [sendBusy, setSendBusy] = useState(false);
   const [sendError, setSendError] = useState('');
   const [sentMailbox, setSentMailbox] = useState('');
+  const [recentRecipients, setRecentRecipients] = useState<string[]>([]);
+  const { user } = useAccount();
+  const historyOwnerId = user?.id || 'local';
   const generation = useRef(0);
   const providerGeneration = useRef(0);
   const checkMailboxes = useServerFn(listHostingerMailboxes);
@@ -58,6 +63,7 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
   function show() {
     providerGeneration.current += 1;
     setFields(initialEmailFields(doc)); setOpen(true);
+    setRecentRecipients(readRecentRecipients(historyOwnerId));
     setHostingerReady(false); setHostingerChecking(false); setSendError(''); setSentMailbox(''); setSendBusy(false);
     void prepare();
     if (company) {
@@ -126,6 +132,19 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       } });
       if (!result.ok) throw new Error(result.error);
       setSentMailbox(result.mailbox);
+      const splitRecipients = (value: string) => value.split(/[;,]/).map(address => address.trim()).filter(Boolean);
+      rememberSentEmail(historyOwnerId, {
+        sentAt: new Date().toISOString(),
+        mailbox: result.mailbox,
+        recipients: splitRecipients(fields.to),
+        cc: splitRecipients(fields.cc),
+        bcc: splitRecipients(fields.bcc),
+        subject: fields.subject,
+        documentType: doc.type,
+        documentNumber: doc.number,
+        messageId: result.messageId,
+      });
+      setRecentRecipients(readRecentRecipients(historyOwnerId));
       toast.success(`Hostinger accepted the email from ${result.mailbox}.${result.messageId ? ` Queue ID: ${result.messageId}` : ''}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Could not send the email.';
@@ -148,15 +167,18 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         </div>
         {error && <Button variant="outline" onClick={() => void prepare()}>Retry PDF</Button>}
         <>
+          <datalist id="recent-email-addresses">
+            {recentRecipients.map(address => <option key={address} value={address} />)}
+          </datalist>
           <p className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
             Direct sending uses <strong className="text-foreground">{company?.email}</strong>. Nothing is sent until you click Send now.
           </p>
           {hostingerChecking && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking {company?.email}…</p>}
           {hostingerReady && !sentMailbox && <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" /> {company?.email} is ready to send</p>}
-          <Field label="Recipient" htmlFor="email-to"><Input id="email-to" type="email" multiple value={fields.to} onChange={e => updateFields({ to: e.target.value })} /></Field>
+          <Field label="Recipient" htmlFor="email-to"><Input id="email-to" type="email" multiple list="recent-email-addresses" value={fields.to} onChange={e => updateFields({ to: e.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="CC (separate multiple emails with commas)" htmlFor="email-cc"><Input id="email-cc" type="email" multiple placeholder="first@example.com, second@example.com" value={fields.cc} onChange={e => updateFields({ cc: e.target.value })} /></Field>
-            <Field label="BCC (separate multiple emails with commas)" htmlFor="email-bcc"><Input id="email-bcc" type="email" multiple placeholder="private@example.com" value={fields.bcc} onChange={e => updateFields({ bcc: e.target.value })} /></Field>
+            <Field label="CC (separate multiple emails with commas)" htmlFor="email-cc"><Input id="email-cc" type="email" multiple list="recent-email-addresses" placeholder="first@example.com, second@example.com" value={fields.cc} onChange={e => updateFields({ cc: e.target.value })} /></Field>
+            <Field label="BCC (separate multiple emails with commas)" htmlFor="email-bcc"><Input id="email-bcc" type="email" multiple list="recent-email-addresses" placeholder="private@example.com" value={fields.bcc} onChange={e => updateFields({ bcc: e.target.value })} /></Field>
           </div>
           <Field label="Subject" htmlFor="email-subject"><Input id="email-subject" value={fields.subject} onChange={e => updateFields({ subject: e.target.value })} /></Field>
           <Field label="Message" htmlFor="email-message"><Textarea id="email-message" rows={4} value={fields.message} onChange={e => updateFields({ message: e.target.value })} /></Field>
