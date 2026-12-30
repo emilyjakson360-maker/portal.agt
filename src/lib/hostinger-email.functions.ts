@@ -26,8 +26,6 @@ const SendInput = z.object({
   company: Company,
   pdfFilename: z.string().min(1).max(300),
   pdfBase64: z.string().min(16).max(14_000_000),
-  logoBase64: z.string().min(16).max(3_000_000),
-  logoContentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
   salesSignatureBase64: z.string().min(16).max(3_000_000).optional(),
   financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),
   financeSignatureBase64: z.string().min(16).max(3_000_000).optional(),

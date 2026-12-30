@@ -17,28 +17,21 @@ const company: EmailCompany = {
   logoUrl: '/__l5e/assets-v1/logo.png',
 };
 const pdfBytes = new TextEncoder().encode('%PDF-1.7\ncurrent-document');
-const logoBytes = new TextEncoder().encode('png-logo-content');
 const input = {
   fields,
   company,
   pdfFilename: 'QT-0001.pdf',
   pdfBase64: bytesToEmailBase64(pdfBytes),
-  logoBase64: bytesToEmailBase64(logoBytes),
-  logoContentType: 'image/png',
 };
 
 describe('Hostinger direct email payload', () => {
-  it('attaches the exact PDF bytes and embeds the company logo', () => {
+  it('attaches the exact PDF bytes and uses the department signature', () => {
     const payload = buildHostingerMessage(input);
     const pdf = payload.attachments[0];
-    const logo = payload.attachments[1];
     expect(pdf?.filename).toBe('QT-0001.pdf');
     expect(pdf?.contentType).toBe('application/pdf');
     expect(pdf?.content).toBe(input.pdfBase64);
     expect(Array.from(atob(pdf?.content ?? ''), c => c.charCodeAt(0))).toEqual(Array.from(pdfBytes));
-    expect(logo?.cid).toBe('ain-company-logo');
-    expect(logo?.content).toBe(input.logoBase64);
-    expect(payload.html).toContain('src="cid:ain-sales-signature"');
     expect(payload.html).toContain('Regards');
     expect(payload.html).toContain('Sales Department');
     expect(payload.html).toContain(company.email);

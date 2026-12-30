@@ -11,14 +11,11 @@ export type HostingerMessageInput = {
   company: EmailCompany;
   pdfFilename: string;
   pdfBase64: string;
-  logoBase64: string;
-  logoContentType: string;
   salesSignatureBase64?: string;
-  financeSignatureBase64?: string;
   financeSignatureBase64?: string;
 };
 
-/** Builds Hostinger's documented send payload with the exact current PDF and an inline company logo. */
+/** Builds Hostinger's send payload with the exact PDF and the department signature banner. */
 export function buildHostingerMessage(input: HostingerMessageInput) {
   const to = parseEmailAddressList(input.fields.to, 'Recipient');
   const cc = parseEmailAddressList(input.fields.cc, 'CC');
@@ -30,13 +27,6 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
       filename: input.pdfFilename,
       content: input.pdfBase64,
       contentType: 'application/pdf',
-      encoding: 'base64',
-    },
-    {
-      filename: 'ain-logo.png',
-      content: input.logoBase64,
-      contentType: input.logoContentType,
-      cid: 'ain-company-logo',
       encoding: 'base64',
     },
   ];
@@ -74,7 +64,12 @@ export function buildHostingerMessage(input: HostingerMessageInput) {
     displayName: input.company.name,
     subject: input.fields.subject,
     text: emailMessageWithSignature(input.fields.message, input.company),
-    html: createEmailHtml(input.fields.message, { ...input.company, logoUrl: 'cid:ain-company-logo' }),
+    html: createEmailHtml(input.fields.message, {
+      ...input.company,
+      logoUrl: input.company.email.toLowerCase() === 'sales@aingeneraltrading.com'
+        ? 'cid:ain-sales-signature'
+        : 'cid:ain-finance-signature',
+    }),
     attachments,
   };
 }

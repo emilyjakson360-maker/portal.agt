@@ -109,11 +109,6 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
     if (!attachment || !company || !hostingerReady || sendBusy) return;
     setSendBusy(true); setSendError('');
     try {
-      const logoResponse = await fetch(company.logoUrl);
-      if (!logoResponse.ok) throw new Error('Could not load the company logo for the email signature.');
-      const logoBytes = new Uint8Array(await logoResponse.arrayBuffer());
-      const contentType = logoResponse.headers.get('content-type')?.split(';')[0];
-      const logoContentType = contentType === 'image/jpeg' || contentType === 'image/webp' ? contentType : 'image/png';
       let salesSignatureBase64: string | undefined;
       let financeSignatureBase64: string | undefined;
       if (doc.type === 'quotation') {
@@ -131,8 +126,6 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         company,
         pdfFilename: attachment.filename,
         pdfBase64: bytesToEmailBase64(attachment.bytes),
-        logoBase64: bytesToEmailBase64(logoBytes),
-        logoContentType,
         ...(salesSignatureBase64 ? { salesSignatureBase64 } : {}),
         ...(financeSignatureBase64 ? { financeSignatureBase64 } : {}),
       } });
