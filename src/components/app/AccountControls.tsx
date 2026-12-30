@@ -53,7 +53,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     });
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [qc]);
-  const access = useQuery({ queryKey: ['workspace-access', user?.id], queryFn: myWorkspaceAccess, enabled: !!user, refetchOnWindowFocus: true });
+  const access = useQuery({
+    queryKey: ['workspace-access', user?.id],
+    queryFn: myWorkspaceAccess,
+    enabled: !!user,
+    refetchOnWindowFocus: true,
+    retry: 4,
+    retryDelay: attempt => Math.min(250 * (2 ** attempt), 3000),
+  });
   const value: AccountState = {
     user, loading,
     openSignIn: () => { void navigate({ to: '/login', search: { mode: 'signin' } }); },
@@ -68,10 +75,15 @@ export function useSignOut() {
   const qc = useQueryClient(); const navigate = useNavigate();
   return async () => {
     await qc.cancelQueries();
-    const { error } = await supabase.auth.signOut();
-    if (error) { toast.error(error.message); return; }
-    qc.clear();
-    void navigate({ to: '/login', search: { mode: 'signin' }, replace: true });
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch (error) {
+      console.error('Could not contact Supabase during sign-out:', error);
+      toast.message('Signing out locally. Supabase could not be reached.');
+    } finally {
+      qc.clear();
+      void navigate({ to: '/login', search: { mode: 'signin' }, replace: true });
+    }
   };
 }
 export function AccountControls() {

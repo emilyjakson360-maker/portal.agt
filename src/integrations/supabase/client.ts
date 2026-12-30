@@ -64,7 +64,20 @@ function createSupabaseClient() {
 
   const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
+      fetch: async (input, init) => {
+        const supabaseFetch = createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        let lastError: unknown;
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          try {
+            return await supabaseFetch(input, init);
+          } catch (error) {
+            lastError = error;
+            if (attempt === 3) break;
+            await new Promise(resolve => setTimeout(resolve, 300 * (2 ** attempt)));
+          }
+        }
+        throw lastError;
+      },
     },
     auth: {
       storage: brokeredPreviewStorage(),

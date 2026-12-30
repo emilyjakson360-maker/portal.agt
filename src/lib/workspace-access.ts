@@ -12,36 +12,29 @@ export const toStatus = (s: string | null | undefined): MemberStatus => (STATUSE
 export async function myWorkspaceAccess(): Promise<WorkspaceAccess> {
   const { data, error } = await supabase.rpc('my_workspace_access');
   if (!error) {
-    const row = data[0];
+    const row = data?.[0];
     return { status: toStatus(row?.status), isOwner: row?.is_owner === true };
   }
 
-  const missingRpc =
-    error.code === 'PGRST202' ||
-    error.message?.includes('Could not find the function') ||
-    error.message?.includes('schema cache');
+  // Read-only fallback for projects whose migration RPC is unavailable or
+  // not yet visible in PostgREST. RLS still decides both direct reads.
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw cloudError(authError);
+  const userId = authData.user?.id;
+  if (!userId) return { status: 'pending', isOwner: false };
 
-  // Read-only fallback for projects whose migration RPC is not yet in
-  // PostgREST's schema cache. It never grants or changes authorization.
-  if (missingRpc) {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw cloudError(authError);
-    const userId = authData.user?.id;
-    if (!userId) return { status: 'pending', isOwner: false };
+  const [roleResult, memberResult] = await Promise.all([
+    supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
+    supabase.from('workspace_members').select('status').eq('user_id', userId).maybeSingle(),
+  ]);
+  if (roleResult.error) throw cloudError(roleResult.error);
+  if (memberResult.error) throw cloudError(memberResult.error);
 
-    const [roleResult, memberResult] = await Promise.all([
-      supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
-      supabase.from('workspace_members').select('status').eq('user_id', userId).maybeSingle(),
-    ]);
-    if (roleResult.error) throw cloudError(roleResult.error);
-    if (memberResult.error) throw cloudError(memberResult.error);
-
-    const isOwner = roleResult.data?.role === 'owner';
-    return {
-      isOwner,
-      status: isOwner ? 'approved' : toStatus(memberResult.data?.status),
-    };
-  }
+  const isOwner = roleResult.data?.role === 'owner';
+  return {
+    isOwner,
+    status: isOwner ? 'approved' : toStatus(memberResult.data?.status),
+  };
 
   throw cloudError(error);
 }
