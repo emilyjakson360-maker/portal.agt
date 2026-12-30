@@ -15,9 +15,9 @@ export function useDocuments(enabled = true) {
     queryKey: qk.documents,
     queryFn: store.listDocuments,
     enabled,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 }
 export function useCustomers() {

@@ -15,6 +15,7 @@ describe.skipIf(!ready)('Cloud atomic numbering and access rules', () => {
     const client = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
     const anon = createClient<Database>(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => { const headers = new Headers(init?.headers); headers.delete('Authorization'); headers.set('apikey', key); return fetch(input, { ...init, headers }); } } });
     const created: string[] = [];
+    const createdQuotations: string[] = [];
     const make = (type: 'tax_invoice' | 'delivery_note', number?: string): DocumentRecord => {
       const d = blankDocument(type, DEFAULT_SETTINGS);
       return { ...d, ...(number ? { number, automatic_number: false } : {}), customer: { ...d.customer, company_name: 'Integration verification' }, items: [{ id: 'item', description: 'Valve', details: '', quantity: 2, unit: 'Nos.', unit_price: 100 }] };
@@ -50,6 +51,64 @@ describe.skipIf(!ready)('Cloud atomic numbering and access rules', () => {
       expect(publicAfterDelete.data?.some(row => row.serial_number === a.number)).toBe(false);
       const registry = await client.from('document_serial_registry').select('status').eq('original_document_id',a.id).single(); expect(registry.data?.status).toBe('deleted');
       const collision = await client.rpc('save_cloud_document',{p_document:make('tax_invoice',a.number) as unknown as Json,p_settings:DEFAULT_SETTINGS as unknown as Json}); expect(collision.error?.message).toContain('permanently reserved');
+
+      const quotation = blankDocument('quotation', DEFAULT_SETTINGS);
+      quotation.number = `QT-INT-${crypto.randomUUID().toUpperCase()}`;
+      quotation.customer = { ...quotation.customer, company_name: 'Integration quotation' };
+      quotation.items = [{ id: 'item', description: 'Valve', details: '', quantity: 2, unit: 'Nos.', unit_price: 100 }];
+      const savedQuotation = await client.rpc('save_cloud_quotation', {
+        p_document: quotation as unknown as Json,
+        p_settings: DEFAULT_SETTINGS as unknown as Json,
+      });
+      if (savedQuotation.error) throw new Error(savedQuotation.error.message);
+      createdQuotations.push(quotation.id);
+      const savedQuote = savedQuotation.data as unknown as DocumentRecord;
+      expect(savedQuote.number).toBe(quotation.number);
+      expect(savedQuote.totals.total).toBe(210);
+      const quotationRow = await client.from('cloud_quotations').select('*').eq('id', quotation.id).single();
+      expect(quotationRow.data?.total).toBe(210);
+      const directQuotationWrite = await client.from('cloud_quotations').update({ total: 999 }).eq('id', quotation.id);
+      expect(directQuotationWrite.error).not.toBeNull();
+      const protectedQuotation = await client.from('cloud_quotations').select('total').eq('id', quotation.id).single();
+      expect(protectedQuotation.data?.total).toBe(210);
+      const quotationCollision = await client.rpc('save_cloud_quotation', {
+        p_document: { ...quotation, id: crypto.randomUUID() } as unknown as Json,
+        p_settings: DEFAULT_SETTINGS as unknown as Json,
+      });
+      expect(quotationCollision.error?.message).toContain('permanently reserved');
+      const anonymousQuotationRead = await anon.from('cloud_quotations').select('id').eq('id', quotation.id);
+      expect(anonymousQuotationRead.data ?? []).toEqual([]);
+      const quotationDeletion = await client.rpc('delete_cloud_quotation', { p_id: quotation.id });
+      expect(quotationDeletion.error).toBeNull();
+      const deletedQuotation = await client.from('cloud_quotations').select('deleted_at').eq('id', quotation.id).single();
+      expect(deletedQuotation.data?.deleted_at).not.toBeNull();
+
+      const historicalQuotation = blankDocument('quotation', DEFAULT_SETTINGS);
+      historicalQuotation.number = `QT-MIG-${crypto.randomUUID().toUpperCase()}`;
+      historicalQuotation.customer = { ...historicalQuotation.customer, company_name: 'Historical quotation' };
+      historicalQuotation.items = [{ id: 'item', description: 'Valve', details: '', quantity: 1, unit: 'Nos.', unit_price: 50 }];
+      historicalQuotation.pdf_settings = { ...DEFAULT_SETTINGS, company_logo_data: 'historical-quotation-snapshot' };
+      const quotationMigration = await client.rpc('migrate_local_quotations', {
+        p_documents: [historicalQuotation] as unknown as Json,
+        p_settings: DEFAULT_SETTINGS as unknown as Json,
+      });
+      if (quotationMigration.error) throw new Error(quotationMigration.error.message);
+      expect(quotationMigration.data).toBe(1);
+      createdQuotations.push(historicalQuotation.id);
+      const migratedQuotation = await client.from('cloud_quotations').select('customer_name,pdf_settings').eq('id', historicalQuotation.id).single();
+      expect(migratedQuotation.data?.customer_name).toBe('Historical quotation');
+      expect(migratedQuotation.data?.pdf_settings).toMatchObject({ company_logo_data: 'historical-quotation-snapshot' });
+      const quotationMigrationRetry = await client.rpc('migrate_local_quotations', {
+        p_documents: [{ ...historicalQuotation, customer: { ...historicalQuotation.customer, company_name: 'Must not overwrite' } }] as unknown as Json,
+        p_settings: DEFAULT_SETTINGS as unknown as Json,
+      });
+      expect(quotationMigrationRetry.error).toBeNull();
+      expect(quotationMigrationRetry.data).toBe(0);
+      const unchangedQuotation = await client.from('cloud_quotations').select('customer_name').eq('id', historicalQuotation.id).single();
+      expect(unchangedQuotation.data?.customer_name).toBe('Historical quotation');
+      const migratedQuotationDeletion = await client.rpc('delete_cloud_quotation', { p_id: historicalQuotation.id });
+      expect(migratedQuotationDeletion.error).toBeNull();
+
       const dnNext = await client.rpc('next_document_number',{p_type:'delivery_note'});
       const dn = await save(make('delivery_note')); expect(dn.number).toBe(dnNext.data); expect(dn.number.startsWith('DN-AGT-')).toBe(true);
       const next = await client.rpc('next_document_number',{p_type:'tax_invoice'});
@@ -71,6 +130,7 @@ describe.skipIf(!ready)('Cloud atomic numbering and access rules', () => {
       const protectedTotal = await client.from('cloud_documents').select('total').eq('id',b.id).single(); expect(protectedTotal.data?.total).toBe(210);
       const foreignRead = await client.from('cloud_documents').select('id').neq('owner_id',uid); expect(foreignRead.data).toEqual([]);
     } finally {
+      for (const id of new Set(createdQuotations)) await client.rpc('delete_cloud_quotation',{p_id:id});
       for (const id of new Set(created)) await client.rpc('delete_cloud_document',{p_id:id});
     }
   }, 60000);

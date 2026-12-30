@@ -84,11 +84,10 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
         ? await pdf.embedJpg(Uint8Array.from(atob(settings.company_stamp_data.split(",")[1] ?? ""), (character) => character.charCodeAt(0)))
         : null
     : null;
-  const page = pdf.addPage([W, H]);
   const totals = statementTotals(state);
   const entryPages = paginateStatementEntries(state.entries);
   entryPages.forEach((entries, pageIndex) => {
-    const page = pageIndex === 0 ? pdf.getPages()[0] : pdf.addPage([W, H]);
+    const page = pdf.addPage([W, H]);
     const isLastPage = pageIndex === entryPages.length - 1;
     page.drawPage(letterhead, { x: 0, y: 0, width: W, height: H });
 

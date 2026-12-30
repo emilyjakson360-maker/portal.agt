@@ -178,8 +178,8 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       status: value,
       invoice_test_mode: false,
       number: d.invoice_test_mode && isNew && autoNumber ? autoNumber : d.number,
-      automatic_number: d.invoice_test_mode && isNew && autoNumber ? true : d.automatic_number,
-      cloud_saved: d.cloud_saved && d.invoice_test_mode ? false : d.cloud_saved,
+      automatic_number: d.invoice_test_mode && isNew && autoNumber ? true : d.automatic_number ?? false,
+      cloud_saved: d.invoice_test_mode ? false : d.cloud_saved ?? false,
     }));
   };
   const setCustomer = <K extends keyof CustomerInfo>(k: K, v: string) =>
@@ -203,7 +203,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   async function persist(status: DocStatus): Promise<DocumentRecord | null> {
     if (TEMPLATE_ONLY_MODE) { toast.message("Template-only mode: download your PDF to keep a copy. Changes are not saved."); return null; }
     if (submitting.current) return null;
-    if (doc.type !== "quotation" && !account.user && !doc.invoice_test_mode) { account.openSignIn(); toast.error("Sign in to save invoices and delivery notes."); return null; }
+    if (!account.user && !doc.invoice_test_mode) { account.openSignIn(); toast.error("Sign in to save documents to shared AGT Docs."); return null; }
     const validation = validateDocument(doc);
     if (validation) { toast.error(validation); return null; }
     const number = doc.cloud_saved ? initial.number : doc.number.trim();

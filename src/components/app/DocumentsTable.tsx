@@ -5,7 +5,15 @@ import { formatDate, formatMoney } from "@/lib/calc";
 import { StatusBadge } from "./StatusBadge";
 import { DocumentActions } from "./DocumentActions";
 
-export function DocumentsTable({ docs, empty }: { docs: DocumentRecord[]; empty: React.ReactNode }) {
+export function DocumentsTable({
+  docs,
+  empty,
+  memberEmails,
+}: {
+  docs: DocumentRecord[];
+  empty: React.ReactNode;
+  memberEmails?: ReadonlyMap<string, string>;
+}) {
   if (!docs.length) return <div className="px-4 py-12 text-center text-sm text-muted-foreground">{empty}</div>;
   return (
     <Table>
@@ -16,6 +24,7 @@ export function DocumentsTable({ docs, empty }: { docs: DocumentRecord[]; empty:
           <TableHead>Customer</TableHead>
           <TableHead>Date</TableHead>
           <TableHead className="text-right">Total (AED)</TableHead>
+          {memberEmails && <TableHead>Saved by</TableHead>}
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Actions</TableHead>
         </TableRow>
@@ -32,6 +41,7 @@ export function DocumentsTable({ docs, empty }: { docs: DocumentRecord[]; empty:
             <TableCell className="max-w-[260px] truncate">{d.customer.company_name || "—"}</TableCell>
             <TableCell className="tabular whitespace-nowrap">{formatDate(d.date)}</TableCell>
             <TableCell className="tabular text-right font-medium">{d.type === "delivery_note" ? "—" : formatMoney(d.totals?.total ?? 0)}</TableCell>
+            {memberEmails && <TableCell>{d.saved_by ? memberEmails.get(d.saved_by) || d.saved_by : "—"}</TableCell>}
             <TableCell>
               <StatusBadge status={d.status} issuedLabel={d.type === "tax_invoice" ? "Finalized" : "Issued"} />
             </TableCell>

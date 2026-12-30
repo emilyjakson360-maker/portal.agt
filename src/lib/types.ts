@@ -39,6 +39,7 @@ export interface DocumentRecord {
   invoice_test_mode?: boolean;
   pdf_template?: "corporate" | "minimalist";
   cloud_saved?: boolean;
+  saved_by?: string;
   automatic_number?: boolean;
   pdf_settings?: Settings;
   id: string;
