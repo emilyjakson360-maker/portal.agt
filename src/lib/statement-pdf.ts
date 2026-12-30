@@ -22,29 +22,69 @@ export function paginateStatementEntries(entries: StatementEntry[]): StatementEn
   return pages;
 }
 
-function text(page: PDFPage, value: unknown, x: number, top: number, font: PDFFont, size: number, color = rgb(0.05, 0.05, 0.05)) {
+function text(
+  page: PDFPage,
+  value: unknown,
+  x: number,
+  top: number,
+  font: PDFFont,
+  size: number,
+  color = rgb(0.05, 0.05, 0.05),
+) {
   const safeValue = typeof value === "string" ? value : value == null ? "" : String(value);
   if (!safeValue) return;
   page.drawText(safeValue, { x, y: H - top, font, size, color });
 }
 
-function fitText(page: PDFPage, value: unknown, x: number, top: number, font: PDFFont, size: number, maxWidth: number) {
+function fitText(
+  page: PDFPage,
+  value: unknown,
+  x: number,
+  top: number,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+) {
   const safeValue = typeof value === "string" ? value : value == null ? "" : String(value);
   if (!safeValue) return;
   let finalSize = size;
-  while (finalSize > 6 && font.widthOfTextAtSize(safeValue, finalSize) > maxWidth) finalSize -= 0.25;
+  while (finalSize > 6 && font.widthOfTextAtSize(safeValue, finalSize) > maxWidth)
+    finalSize -= 0.25;
   text(page, safeValue, x, top, font, finalSize);
 }
 
-function rect(page: PDFPage, x: number, top: number, width: number, height: number, color: ReturnType<typeof rgb>) {
+function rect(
+  page: PDFPage,
+  x: number,
+  top: number,
+  width: number,
+  height: number,
+  color: ReturnType<typeof rgb>,
+) {
   page.drawRectangle({ x, y: H - top - height, width, height, color });
 }
 
 function frame(page: PDFPage, x: number, top: number, width: number, height: number) {
-  page.drawRectangle({ x, y: H - top - height, width, height, borderColor: rgb(0.25, 0.25, 0.25), borderWidth: 0.7, color: rgb(1, 1, 1), opacity: 0 });
+  page.drawRectangle({
+    x,
+    y: H - top - height,
+    width,
+    height,
+    borderColor: rgb(0.25, 0.25, 0.25),
+    borderWidth: 0.7,
+    color: rgb(1, 1, 1),
+    opacity: 0,
+  });
 }
 
-function drawImageFit(page: PDFPage, image: PDFImage, x: number, top: number, maxWidth: number, maxHeight: number) {
+function drawImageFit(
+  page: PDFPage,
+  image: PDFImage,
+  x: number,
+  top: number,
+  maxWidth: number,
+  maxHeight: number,
+) {
   const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
   const width = image.width * scale;
   const height = image.height * scale;
@@ -56,7 +96,10 @@ function drawImageFit(page: PDFPage, image: PDFImage, x: number, top: number, ma
   });
 }
 
-export async function buildStatementPdf(state: StatementState, settings: Settings): Promise<Uint8Array> {
+export async function buildStatementPdf(
+  state: StatementState,
+  settings: Settings,
+): Promise<Uint8Array> {
   const assets = await loadPdfAssets();
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
@@ -72,16 +115,33 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
   });
   const signatureImage = settings.company_signature_data
     ? /^data:image\/png;base64,/i.test(settings.company_signature_data)
-      ? await pdf.embedPng(Uint8Array.from(atob(settings.company_signature_data.split(",")[1] ?? ""), (character) => character.charCodeAt(0)))
+      ? await pdf.embedPng(
+          Uint8Array.from(atob(settings.company_signature_data.split(",")[1] ?? ""), (character) =>
+            character.charCodeAt(0),
+          ),
+        )
       : /^data:image\/(?:jpeg|jpg);base64,/i.test(settings.company_signature_data)
-        ? await pdf.embedJpg(Uint8Array.from(atob(settings.company_signature_data.split(",")[1] ?? ""), (character) => character.charCodeAt(0)))
+        ? await pdf.embedJpg(
+            Uint8Array.from(
+              atob(settings.company_signature_data.split(",")[1] ?? ""),
+              (character) => character.charCodeAt(0),
+            ),
+          )
         : null
     : null;
   const stampImage = settings.company_stamp_data
     ? /^data:image\/png;base64,/i.test(settings.company_stamp_data)
-      ? await pdf.embedPng(Uint8Array.from(atob(settings.company_stamp_data.split(",")[1] ?? ""), (character) => character.charCodeAt(0)))
+      ? await pdf.embedPng(
+          Uint8Array.from(atob(settings.company_stamp_data.split(",")[1] ?? ""), (character) =>
+            character.charCodeAt(0),
+          ),
+        )
       : /^data:image\/(?:jpeg|jpg);base64,/i.test(settings.company_stamp_data)
-        ? await pdf.embedJpg(Uint8Array.from(atob(settings.company_stamp_data.split(",")[1] ?? ""), (character) => character.charCodeAt(0)))
+        ? await pdf.embedJpg(
+            Uint8Array.from(atob(settings.company_stamp_data.split(",")[1] ?? ""), (character) =>
+              character.charCodeAt(0),
+            ),
+          )
         : null
     : null;
   const totals = statementTotals(state);
@@ -93,7 +153,7 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
 
     page.drawRectangle({ x: 100, y: H - 194, width: 395, height: 36, color: gold });
     const title = pageIndex === 0 ? "STATEMENT OF ACCOUNT" : "STATEMENT OF ACCOUNT (CONTINUED)";
-    const titleSize = Math.min(20, 20 * 395 / bold.widthOfTextAtSize(title, 20));
+    const titleSize = Math.min(20, (20 * 395) / bold.widthOfTextAtSize(title, 20));
     page.drawText(title, {
       x: (W - bold.widthOfTextAtSize(title, titleSize)) / 2,
       y: H - 180,
@@ -112,7 +172,15 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
 
     text(page, "Supplier:", 20, 208, bold, 8, navy);
     fitText(page, settings.supplier_name || "AIN GENERAL TRADING LLC", 20, 228, bold, 12, 260);
-    fitText(page, settings.supplier_address || "Sharjah Media City, Sharjah - UAE", 20, 246, regular, 8, 260);
+    fitText(
+      page,
+      settings.supplier_address || "Sharjah Media City, Sharjah - UAE",
+      20,
+      246,
+      regular,
+      8,
+      260,
+    );
     text(page, "Email: sales@aingeneraltrading.com", 20, 260, regular, 8);
     text(page, "Tel: 056 489 1899", 20, 274, regular, 8);
 
@@ -146,7 +214,14 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
       fitText(page, entry.po_number, 258, y + 13, regular, 8, 144);
       const amount = formatMoney(entry.invoice_amount || entry.debit);
       text(page, amount, 552 - bold.widthOfTextAtSize(amount, 8), y + 13, bold, 8);
-      for (const x of columns) page.drawRectangle({ x, y: H - y - rowHeight, width: 0.7, height: rowHeight, color: rgb(0.15, 0.15, 0.15) });
+      for (const x of columns)
+        page.drawRectangle({
+          x,
+          y: H - y - rowHeight,
+          width: 0.7,
+          height: rowHeight,
+          color: rgb(0.15, 0.15, 0.15),
+        });
       y += rowHeight;
     });
     page.drawRectangle({ x: 20, y: H - y, width: 554, height: 0.7, color: rgb(0.15, 0.15, 0.15) });
@@ -155,7 +230,14 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
     rect(page, 410, y, 164, 24, gold);
     rect(page, 20, y, 390, 24, gold);
     text(page, "Total Outstanding Amount (AED)", 28, y + 16, bold, 9);
-    text(page, formatMoney(totals.totalDue), 552 - bold.widthOfTextAtSize(formatMoney(totals.totalDue), 9), y + 16, bold, 9);
+    text(
+      page,
+      formatMoney(totals.totalDue),
+      552 - bold.widthOfTextAtSize(formatMoney(totals.totalDue), 9),
+      y + 16,
+      bold,
+      9,
+    );
 
     const bottomTop = y + 24;
     rect(page, 20, bottomTop, 554, 23, gold);
@@ -163,7 +245,14 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
     rect(page, 20, bottomTop + 23, 554, 38, rgb(1, 1, 1));
     frame(page, 20, bottomTop + 23, 554, 38);
     fitText(page, amountInWords(totals.totalDue), 28, bottomTop + 38, regular, 7.5, 538);
-    text(page, "Kindly process the payment of the above invoices as per the agreed payment terms.", 28, bottomTop + 55, regular, 7);
+    text(
+      page,
+      "Kindly process the payment of the above invoices as per the agreed payment terms.",
+      28,
+      bottomTop + 55,
+      regular,
+      7,
+    );
 
     frame(page, 20, footerTop - 8, 266, 90);
     rect(page, 20, footerTop - 8, 266, 18, gold);
@@ -182,6 +271,8 @@ export async function buildStatementPdf(state: StatementState, settings: Setting
         width: 262,
         height: 64,
       });
+      page.drawRectangle({ x: 144, y: H - footerTop - 67, width: 126, height: 0.6, color: navy });
+      text(page, "Authorized signatory", 144, footerTop + 78, regular, 6.2, navy);
     }
 
     frame(page, 300, footerTop - 8, 274, 90);

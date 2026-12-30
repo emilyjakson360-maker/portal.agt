@@ -15,6 +15,7 @@ export function useDocuments(enabled = true) {
     queryKey: qk.documents,
     queryFn: store.listDocuments,
     enabled,
+    retry: false,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

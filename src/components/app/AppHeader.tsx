@@ -482,34 +482,49 @@ function NotificationsMenu() {
   useEffect(() => {
     if (!userId) return;
     let active = true;
+    let requestPending = false;
+    let timer: number | undefined;
     const controller = new AbortController();
 
     async function load() {
+      if (!active || requestPending) return;
+      requestPending = true;
       setLoading(true);
+      let succeeded = false;
       try {
         const items = await listRecentWorkspaceActivity(controller.signal);
         if (active) {
           setActivities(items);
           setActivityError(null);
+          succeeded = true;
         }
       } catch (error) {
         if (active) {
-          console.error("Could not load workspace activity:", error);
           setActivityError(
             error instanceof Error ? error.message : "Could not load workspace activity.",
           );
         }
       } finally {
-        if (active) setLoading(false);
+        requestPending = false;
+        if (active) {
+          setLoading(false);
+          if (succeeded) timer = window.setTimeout(() => void load(), 30000);
+        }
       }
     }
 
+    function onOnline() {
+      if (timer !== undefined) window.clearTimeout(timer);
+      void load();
+    }
+
     void load();
-    const timer = window.setInterval(() => void load(), 30000);
+    window.addEventListener("online", onOnline);
     return () => {
       active = false;
       controller.abort();
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("online", onOnline);
     };
   }, [userId]);
 
