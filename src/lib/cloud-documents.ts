@@ -11,9 +11,9 @@ export function cloudError(error: { message: string; code?: string | undefined }
   return new Error(error.message);
 }
 export async function currentUser() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error && error.name !== 'AuthSessionMissingError') throw cloudError(error);
-  return data.user;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw cloudError(error);
+  return data.session?.user ?? null;
 }
 export async function cloudRows() {
   if (!(await currentUser())) return [];

@@ -73,7 +73,7 @@ async function loadProfitLossRecords(
   return records;
 }
 
-export function useProfitLossRecords() {
+export function useProfitLossRecords(enabled = true) {
   const { user, access } = useAccount();
   const query = useQuery({
     queryKey: [...profitLossQueryKey, user?.id],
@@ -81,7 +81,7 @@ export function useProfitLossRecords() {
       if (!user?.id) throw new Error("Sign in to load Profit & Loss records.");
       return loadProfitLossRecords(user.id, signal);
     },
-    enabled: !!user && access?.status === "approved",
+    enabled: enabled && !!user && access?.status === "approved",
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

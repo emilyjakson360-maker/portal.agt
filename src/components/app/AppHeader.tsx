@@ -52,6 +52,8 @@ const pageTitles: Record<string, string> = {
   "/recent-invoices": "AGT Docs",
 };
 
+const WORKSPACE_NOTIFICATIONS_ENABLED = false;
+
 type HeaderPath =
   "/" | "/profitloss" | "/documents" | "/customers" | "/settings" | "/statement-of-account";
 
@@ -246,7 +248,7 @@ function QuickSearch({ onNavigate }: { onNavigate: (navigation: SearchNavigation
   const [query, setQuery] = useState("");
   const { data: documents = [] } = useDocuments(open);
   const { data: customers = [] } = useCustomers();
-  const { data: profitRecords = [] } = useProfitLossRecords();
+  const { data: profitRecords = [] } = useProfitLossRecords(open);
 
   const normalizedQuery = query.trim().toLowerCase();
   const matchingDocuments = normalizedQuery
@@ -775,7 +777,7 @@ export function AppHeader() {
       <LocationWeather />
       <div className="flex shrink-0 items-center gap-0.5 border-l border-brand-foreground/15 pl-2 sm:gap-1 sm:pl-3">
         <QuickSearch onNavigate={navigateTo} />
-        <NotificationsMenu />
+        {WORKSPACE_NOTIFICATIONS_ENABLED && <NotificationsMenu />}
         <ThemeToggle />
         <AppLauncher />
         <ProfileMenu />

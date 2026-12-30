@@ -112,9 +112,12 @@ export async function putDocument(doc: DocumentRecord): Promise<DocumentRecord> 
   if (doc.type === "quotation") {
     return saveCloudQuotation(doc, doc.pdf_settings ?? await getSettings());
   } else {
-    const [local, remote] = await Promise.all([listLocalDocuments(), cloudRows()]);
-    const ids = new Set(remote.map(r => r.id));
-    if (local.some(d => d.type !== "quotation" && !ids.has(d.id))) throw new Error("Copy your existing local invoices and delivery notes from Dashboard Document History before saving. Their numbers must be reserved first.");
+    const localDocuments = (await listLocalDocuments()).filter(d => d.type !== "quotation" && !d.invoice_test_mode);
+    if (localDocuments.length) {
+      const remote = await cloudRows();
+      const ids = new Set(remote.map(r => r.id));
+      if (localDocuments.some(d => !ids.has(d.id))) throw new Error("Copy your existing local invoices and delivery notes from Dashboard Document History before saving. Their numbers must be reserved first.");
+    }
     return saveCloudDocument(doc, doc.pdf_settings ?? await getSettings());
   }
 }

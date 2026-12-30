@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ChevronsUpDown, Download, FileCheck2, Plus, RotateCcw, Save, Trash2, UserPlus, Eye, PencilLine, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,8 @@ import { usePdfBytes } from "@/hooks/use-pdf-bytes";
 import { blankDocument, blankItem, newId, DEFAULT_PO_LABEL, DEFAULT_PROJECT_LABEL } from "@/lib/defaults";
 import { computeTotals, formatMoney, lineAmount } from "@/lib/calc";
 import { DOC_LABEL, type CustomerInfo, type DocumentRecord, type DocStatus, type LineItem, type Settings } from "@/lib/types";
-import { useCustomers, useDocuments, useSaveCustomer, useSaveDocument, useSaveSettings } from "@/lib/queries";
+import { useCustomers, useSaveCustomer, useSaveDocument, useSaveSettings } from "@/lib/queries";
+import { listLocalDocuments } from "@/lib/store";
 import { downloadBytes, downloadDocumentPdf, pdfFileName } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
 import { validateDocument } from "@/lib/document-validation";
@@ -109,7 +110,11 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   const skipLocalDraftWrite = useRef(false);
   const localDraftWriteErrorShown = useRef(false);
   const { data: customers = [] } = useCustomers();
-  const { data: documents = [] } = useDocuments(!TEMPLATE_ONLY_MODE);
+  const { data: localDocuments = [] } = useQuery({
+    queryKey: ["local-documents"],
+    queryFn: listLocalDocuments,
+    enabled: !TEMPLATE_ONLY_MODE,
+  });
   const saveDoc = useSaveDocument();
   const saveCustomer = useSaveCustomer();
   const saveSettings = useSaveSettings();
@@ -216,7 +221,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       return null;
     }
     const clash = !doc.invoice_test_mode
-      ? documents.find((d) => d.type === doc.type && !d.invoice_test_mode && d.id !== doc.id && d.number.trim().toLowerCase() === number.toLowerCase())
+      ? localDocuments.find((d) => d.type === doc.type && !d.invoice_test_mode && d.id !== doc.id && d.number.trim().toLowerCase() === number.toLowerCase())
       : undefined;
     if (clash && !doc.automatic_number) {
       toast.error(`${DOC_LABEL[doc.type]} number ${number} is already used. Please choose another number.`);
