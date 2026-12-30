@@ -78,19 +78,23 @@ describe('Email attachments', () => {
     quotation.customer.company_name = 'Customer LLC';
     quotation.number = 'QT-2026-001';
     quotation.reference = 'RQ-1001';
-    expect(initialEmailFields(quotation).subject).toBe('Quotation | QT-2026-001 | RQ RQ-1001');
+    expect(initialEmailFields(quotation).subject).toBe('Quotation Submission – QT-2026-001');
+    expect(initialEmailFields(quotation).message).toContain('Greetings from AIN GENERAL TRADING LLC');
+    expect(initialEmailFields(quotation).message).toContain('**QT-2026-001**');
 
     const delivery = blankDocument('delivery_note', DEFAULT_SETTINGS);
     delivery.customer.company_name = 'Customer LLC';
     delivery.number = 'DN-2026-001';
     delivery.quotation_ref = 'PO-2001';
-    expect(initialEmailFields(delivery).subject).toBe('Delivery Note | DN-2026-001 | PO PO-2001');
+    expect(initialEmailFields(delivery).subject).toBe('Material Delivery & GRN Update – DN-2026-001 – PO PO-2001');
+    expect(initialEmailFields(delivery).message).toContain('acknowledge receipt');
 
     const invoice = blankDocument('tax_invoice', DEFAULT_SETTINGS);
     invoice.customer.company_name = 'Customer LLC';
     invoice.number = 'INV-2026-001';
     invoice.reference = 'PO-3001';
-    expect(initialEmailFields(invoice).subject).toBe('Tax Invoice | INV-2026-001 | PO PO-3001');
+    expect(initialEmailFields(invoice).subject).toBe('Tax Invoice Submission – INV-2026-001 – PO PO-3001');
+    expect(initialEmailFields(invoice).message).toContain('invoice submission process');
   });
 
   it('does not allow additional MIME headers through recipient, CC, BCC or subject fields', () => {

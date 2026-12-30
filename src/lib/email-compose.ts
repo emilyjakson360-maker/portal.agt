@@ -29,7 +29,6 @@ export function emailCompanyForDocument(doc: DocumentRecord, settings: Settings,
 
 export function initialEmailFields(doc: DocumentRecord): EmailFields {
   const hasCustomer = Boolean(doc.customer.company_name.trim() || doc.customer.contact_person.trim() || doc.customer.email.trim());
-  const label = DOC_LABEL[doc.type];
   const number = doc.number.trim();
   const reference =
     doc.type === 'quotation'
@@ -37,18 +36,23 @@ export function initialEmailFields(doc: DocumentRecord): EmailFields {
       : doc.type === 'delivery_note'
         ? doc.quotation_ref.trim() || doc.reference.trim()
         : doc.quotation_ref.trim() || doc.reference.trim() || doc.project_id.trim();
-  const subjectParts =
+  const customerName = doc.customer.contact_person.trim() || doc.customer.company_name.trim() || 'Customer';
+  const subject =
     doc.type === 'quotation'
-      ? ['Quotation', number, reference ? `RQ ${reference}` : ''].filter(Boolean)
+      ? `Quotation Submission – ${number || 'Document'}`
       : doc.type === 'delivery_note'
-        ? ['Delivery Note', number, reference ? `PO ${reference}` : ''].filter(Boolean)
-        : ['Tax Invoice', number, reference ? `PO ${reference}` : ''].filter(Boolean);
+        ? `Material Delivery & GRN Update – ${number || 'Document'}${reference ? ` – PO ${reference}` : ''}`
+        : `Tax Invoice Submission – ${number || 'Document'}${reference ? ` – PO ${reference}` : ''}`;
+  const quotationMessage =
+    `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached our quotation ${number ? `**${number}**` : ''} for your review and consideration.\n\nWe hope our offer meets your requirements and look forward to your positive response.`;
+  const deliveryAndInvoiceMessage =
+    `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached ${doc.type === 'delivery_note' ? 'Delivery Note' : 'Tax Invoice'} ${number ? `**${number}**` : ''} for the material delivered to your site.\n\nKindly acknowledge receipt of the material and arrange to update the GRN in the vendor portal so we can proceed with the invoice submission process.\n\nThank you for your cooperation.`;
   return {
     to: doc.customer.email.trim(),
     cc: '',
     bcc: '',
-    subject: hasCustomer ? subjectParts.join(' | ') : '',
-    message: hasCustomer ? `Dear ${doc.customer.contact_person.trim() || doc.customer.company_name.trim() || 'Customer'},\n\nPlease find the attached ${label.toLowerCase()}${doc.number ? ` ${doc.number}` : ''}.\n\nKind regards` : '',
+    subject: hasCustomer ? subject : '',
+    message: hasCustomer ? (doc.type === 'quotation' ? quotationMessage : deliveryAndInvoiceMessage) : '',
   };
 }
 
