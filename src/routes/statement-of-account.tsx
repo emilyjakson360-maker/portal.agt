@@ -36,7 +36,7 @@ export const Route = createFileRoute("/statement-of-account")({
 function StatementOfAccountPage() {
   const { data: settings } = useSettings();
   const { data: customers = [] } = useCustomers();
-  const { data: documents = [] } = useDocuments();
+  const { data: documents = [], isError: documentsError, error: documentsLoadError } = useDocuments();
   const [state, setState] = useState<StatementState>(() => readStatementState());
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [busy, setBusy] = useState(false);
@@ -223,6 +223,12 @@ function StatementOfAccountPage() {
           </div>
         }
       />
+
+      {documentsError && (
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          Could not load shared invoices for this statement: {documentsLoadError.message}
+        </p>
+      )}
 
       <div className="grid gap-5 md:grid-cols-[minmax(330px,440px)_minmax(420px,1fr)] lg:grid-cols-[minmax(390px,520px)_minmax(500px,1fr)]">
         <div className="space-y-4">

@@ -58,8 +58,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     queryFn: () => myWorkspaceAccess(user?.id),
     enabled: !!user,
     refetchOnWindowFocus: true,
-    retry: 4,
-    retryDelay: attempt => Math.min(250 * (2 ** attempt), 3000),
+    retry: false,
+    staleTime: 30_000,
   });
   const value: AccountState = {
     user, loading,

@@ -57,11 +57,12 @@ async function loadProfitLossRecords(
     const cached = readProfitLossSessionCache(userId);
     if (cached) return cached.records;
     try {
-      return listLegacyProfitLossRecords();
+      const legacy = await listLegacyProfitLossRecords();
+      if (legacy.length) return legacy;
     } catch (legacyError) {
       console.error("Could not load Profit & Loss records from Cloud or local backup.", error, legacyError);
-      throw error;
     }
+    throw error;
   }
   try {
     writeProfitLossSessionCache(userId, records);

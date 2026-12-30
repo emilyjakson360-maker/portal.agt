@@ -22,8 +22,9 @@ export const Route = createFileRoute("/edit/$id")({
 function EditPage() {
   const { id } = Route.useParams();
   const { data: settings } = useSettings();
-  const q = useQuery({ queryKey: ["document", id], queryFn: () => getDocument(id), staleTime: Infinity, gcTime: 0 });
+  const q = useQuery({ queryKey: ["document", id], queryFn: () => getDocument(id), staleTime: Infinity, gcTime: 0, retry: false });
   if (!settings || q.isLoading) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
+  if (q.isError) return <div role="alert" className="p-6 text-sm text-destructive">{q.error.message}</div>;
   if (!q.data)
     return (
       <div className="p-6 text-sm">

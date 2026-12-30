@@ -40,11 +40,12 @@ function CreatePage() {
   const from = TEMPLATE_ONLY_MODE ? undefined : search.from;
   const type = typeFromSlug(slug);
   const { data: settings } = useSettings();
-  const source = useQuery({ queryKey: ["document", from], queryFn: () => (from ? getDocument(from) : null), enabled: !!from });
+  const source = useQuery({ queryKey: ["document", from], queryFn: () => (from ? getDocument(from) : null), enabled: !!from, retry: false });
 
-  const next = useQuery({ queryKey: ["next-cloud-number", type], queryFn: () => type && type !== "quotation" ? nextCloudNumber(type) : null, enabled: !TEMPLATE_ONLY_MODE && !!type && type !== "quotation" });
+  const next = useQuery({ queryKey: ["next-cloud-number", type], queryFn: () => type && type !== "quotation" ? nextCloudNumber(type) : null, enabled: !TEMPLATE_ONLY_MODE && !!type && type !== "quotation", retry: false });
   if (!type) return <div>Document type not found.</div>;
   if (!settings || next.isLoading || (from && source.isLoading)) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
+  if (from && source.isError) return <div role="alert" className="p-6 text-sm text-destructive">{source.error.message}</div>;
   if (from && !source.data)
     return (
       <div className="p-6 text-sm">
@@ -54,5 +55,8 @@ function CreatePage() {
 
   const initial = from && source.data ? deriveDocument(source.data, type, settings) : blankDocument(type, settings);
   if (type !== "quotation") initial.number = next.data ?? initial.number;
-  return <DocumentEditor key={`${type}-${from ?? "new"}`} initial={initial} settings={settings} isNew autoNumber={initial.number} />;
+  return <>
+    {next.isError && <p role="alert" className="mx-auto max-w-7xl px-3 pt-4 text-sm text-destructive sm:px-6">Could not get a server number suggestion: {next.error.message} You can continue drafting; saving still requires a working Supabase connection.</p>}
+    <DocumentEditor key={`${type}-${from ?? "new"}`} initial={initial} settings={settings} isNew autoNumber={initial.number} />
+  </>;
 }
