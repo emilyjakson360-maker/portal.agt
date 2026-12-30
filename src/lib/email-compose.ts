@@ -95,6 +95,28 @@ export function parseEmailAddressList(value: string, label: string): string[] {
 function addressList(value: string, label: string): string {
   return parseEmailAddressList(value, label).join(', ');
 }
+export function splitEmailAddresses(value: string): string[] {
+  const matches = value.match(/[^\s,;<>()]+@[^\s,;<>()]+/gi) ?? [];
+  const seen = new Set<string>();
+  const addresses: string[] = [];
+  for (const address of matches) {
+    const cleaned = address.replace(/[.,;]+$/, '').trim();
+    const key = cleaned.toLowerCase();
+    if (cleaned && !seen.has(key)) {
+      seen.add(key);
+      addresses.push(cleaned);
+    }
+  }
+  return addresses;
+}
+export function normalizeEmailInput(value: string): string {
+  return splitEmailAddresses(value).join(', ');
+}
+export function mergePastedEmails(existing: string, pasted: string): string {
+  const merged = [...splitEmailAddresses(existing), ...splitEmailAddresses(pasted)]
+    .filter((address, index, all) => all.findIndex(item => item.toLowerCase() === address.toLowerCase()) === index);
+  return merged.join(', ');
+}
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }

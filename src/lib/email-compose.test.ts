@@ -7,6 +7,8 @@ import {
   emailMessageWithSignature,
   hostingerMailboxForDocument,
   initialEmailFields,
+  mergePastedEmails,
+  normalizeEmailInput,
   prepareEmailAttachment,
   type EmailCompany,
 } from './email-compose';
@@ -81,6 +83,10 @@ describe('Email attachments', () => {
 });
 
 describe('Email recipients and company signature', () => {
+  it('normalizes pasted and manual recipient lists', () => {
+    expect(normalizeEmailInput('first@example.com second@example.com\nthird@example.com')).toBe('first@example.com, second@example.com, third@example.com');
+    expect(mergePastedEmails('existing@example.com', 'first@example.com, second@example.com')).toBe('existing@example.com, first@example.com, second@example.com');
+  });
   it('supports multiple comma-separated CC and BCC recipients', () => {
     const attachment = { bytes: new TextEncoder().encode('%PDF-1.7'), filename: 'invoice.pdf' };
     const file = createEmailFile({ to: 'customer@example.com', cc: 'first@example.com, second@example.com', bcc: 'private@example.com; archive@example.com', subject: 'Invoice', message: '' }, attachment, company);
