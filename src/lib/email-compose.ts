@@ -1,4 +1,4 @@
-import { DOC_LABEL, type DocType, type DocumentRecord, type Settings } from './types';
+import { type DocType, type DocumentRecord, type Settings } from './types';
 import { buildPdf, pdfFileName } from './pdf';
 
 export type EmailFields = { to: string; cc: string; bcc: string; subject: string; message: string };
@@ -30,29 +30,25 @@ export function emailCompanyForDocument(doc: DocumentRecord, settings: Settings,
 export function initialEmailFields(doc: DocumentRecord): EmailFields {
   const hasCustomer = Boolean(doc.customer.company_name.trim() || doc.customer.contact_person.trim() || doc.customer.email.trim());
   const number = doc.number.trim();
-  const reference =
+  const documentLabel = doc.type === 'quotation' ? 'quotation' : doc.type === 'delivery_note' ? 'Delivery Note' : 'Tax Invoice';
+  const subjectPrefix =
     doc.type === 'quotation'
-      ? doc.reference.trim()
+      ? 'Quotation Submission'
       : doc.type === 'delivery_note'
-        ? doc.quotation_ref.trim() || doc.reference.trim()
-        : doc.quotation_ref.trim() || doc.reference.trim() || doc.project_id.trim();
+        ? 'Material Delivery & GRN Update'
+        : 'Tax Invoice Submission';
   const customerName = doc.customer.contact_person.trim() || doc.customer.company_name.trim() || 'Customer';
-  const subject =
+  const documentReference = number ? ` ${number}` : '';
+  const message =
     doc.type === 'quotation'
-      ? `Quotation Submission – ${number || 'Document'}`
-      : doc.type === 'delivery_note'
-        ? `Material Delivery & GRN Update – ${number || 'Document'}${reference ? ` – PO ${reference}` : ''}`
-        : `Tax Invoice Submission – ${number || 'Document'}${reference ? ` – PO ${reference}` : ''}`;
-  const quotationMessage =
-    `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached our quotation ${number ? `**${number}**` : ''} for your review and consideration.\n\nWe hope our offer meets your requirements and look forward to your positive response.`;
-  const deliveryAndInvoiceMessage =
-    `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached ${doc.type === 'delivery_note' ? 'Delivery Note' : 'Tax Invoice'} ${number ? `**${number}**` : ''} for the material delivered to your site.\n\nKindly acknowledge receipt of the material and arrange to update the GRN in the vendor portal so we can proceed with the invoice submission process.\n\nThank you for your cooperation.`;
+      ? `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached our quotation${documentReference} for your review and consideration.\n\nWe hope our offer meets your requirements and look forward to your positive response.`
+      : `Dear ${customerName},\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached ${documentLabel}${documentReference} for the material delivered to your site.\n\nKindly acknowledge receipt of the material and arrange to update the GRN in the vendor portal so we can proceed with the invoice submission process.\n\nThank you for your cooperation.`;
   return {
     to: doc.customer.email.trim(),
     cc: '',
     bcc: '',
-    subject: hasCustomer ? subject : '',
-    message: hasCustomer ? (doc.type === 'quotation' ? quotationMessage : deliveryAndInvoiceMessage) : '',
+    subject: hasCustomer ? `${subjectPrefix}${number ? ` – ${number}` : ''}` : '',
+    message: hasCustomer ? message : '',
   };
 }
 

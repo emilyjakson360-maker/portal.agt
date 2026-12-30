@@ -73,28 +73,34 @@ describe('Email attachments', () => {
     expect(initialEmailFields(blankDocument('quotation', DEFAULT_SETTINGS))).toEqual({ to: '', cc: '', bcc: '', subject: '', message: '' });
   });
 
-  it('creates enterprise subjects with document and reference numbers', () => {
+  it('creates the requested professional subjects and message templates', () => {
     const quotation = blankDocument('quotation', DEFAULT_SETTINGS);
     quotation.customer.company_name = 'Customer LLC';
+    quotation.customer.contact_person = 'Alex';
     quotation.number = 'QT-2026-001';
     quotation.reference = 'RQ-1001';
     expect(initialEmailFields(quotation).subject).toBe('Quotation Submission – QT-2026-001');
-    expect(initialEmailFields(quotation).message).toContain('Greetings from AIN GENERAL TRADING LLC');
-    expect(initialEmailFields(quotation).message).toContain('**QT-2026-001**');
+    expect(initialEmailFields(quotation).message).toBe(
+      'Dear Alex,\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached our quotation QT-2026-001 for your review and consideration.\n\nWe hope our offer meets your requirements and look forward to your positive response.',
+    );
 
     const delivery = blankDocument('delivery_note', DEFAULT_SETTINGS);
     delivery.customer.company_name = 'Customer LLC';
     delivery.number = 'DN-2026-001';
     delivery.quotation_ref = 'PO-2001';
-    expect(initialEmailFields(delivery).subject).toBe('Material Delivery & GRN Update – DN-2026-001 – PO PO-2001');
-    expect(initialEmailFields(delivery).message).toContain('acknowledge receipt');
+    expect(initialEmailFields(delivery).subject).toBe('Material Delivery & GRN Update – DN-2026-001');
+    expect(initialEmailFields(delivery).message).toBe(
+      'Dear Customer LLC,\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached Delivery Note DN-2026-001 for the material delivered to your site.\n\nKindly acknowledge receipt of the material and arrange to update the GRN in the vendor portal so we can proceed with the invoice submission process.\n\nThank you for your cooperation.',
+    );
 
     const invoice = blankDocument('tax_invoice', DEFAULT_SETTINGS);
     invoice.customer.company_name = 'Customer LLC';
     invoice.number = 'INV-2026-001';
     invoice.reference = 'PO-3001';
-    expect(initialEmailFields(invoice).subject).toBe('Tax Invoice Submission – INV-2026-001 – PO PO-3001');
-    expect(initialEmailFields(invoice).message).toContain('invoice submission process');
+    expect(initialEmailFields(invoice).subject).toBe('Tax Invoice Submission – INV-2026-001');
+    expect(initialEmailFields(invoice).message).toBe(
+      'Dear Customer LLC,\n\nGreetings from AIN GENERAL TRADING LLC\n\nPlease find attached Tax Invoice INV-2026-001 for the material delivered to your site.\n\nKindly acknowledge receipt of the material and arrange to update the GRN in the vendor portal so we can proceed with the invoice submission process.\n\nThank you for your cooperation.',
+    );
   });
 
   it('does not allow additional MIME headers through recipient, CC, BCC or subject fields', () => {

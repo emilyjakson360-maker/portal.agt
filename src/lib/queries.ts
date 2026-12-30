@@ -4,7 +4,11 @@ import type { Customer, DocumentRecord, Settings } from "./types";
 import { useAccount } from "@/components/app/AccountControls";
 import { clearProfitLossSessionCache } from "./profit-loss-session-cache";
 
-export const qk = { documents: ["documents"], customers: ["customers"], settings: ["settings"] } as const;
+export const qk = {
+  documents: ["documents"],
+  customers: ["customers"],
+  settings: ["settings"],
+} as const;
 
 export function useDocuments(enabled = true) {
   return useQuery({
@@ -40,9 +44,14 @@ export function useSaveDocument() {
 }
 export function useDeleteDocument() {
   const qc = useQueryClient();
-  const { user } = useAccount();
+  const { user, access } = useAccount();
   return useMutation({
-    mutationFn: (id: string) => store.deleteDocument(id),
+    mutationFn: (id: string) => {
+      if (!user || access?.status !== "approved" || !access.isOwner) {
+        throw new Error("Only the workspace owner can delete documents.");
+      }
+      return store.deleteDocument(id);
+    },
     onSuccess: () => {
       if (user?.id) clearProfitLossSessionCache(user.id);
       qc.invalidateQueries({ queryKey: qk.documents });
