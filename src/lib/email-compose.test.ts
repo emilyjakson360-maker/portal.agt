@@ -97,10 +97,10 @@ describe('Email recipients and company signature', () => {
     const attachment = { bytes: new TextEncoder().encode('%PDF-1.7'), filename: 'invoice.pdf' };
     const file = createEmailFile({ to: '', cc: '', bcc: '', subject: '', message: 'Kind regards' }, attachment, company);
     const html = decodedHtml(file);
-    expect(html).toContain('src="https://example.com/ain-logo.png"');
+    expect(html).toContain('/ain-sales-signature.svg');
     expect(html).toContain('AIN GENERAL TRADING LLC');
+    expect(html).toContain('Sales Department');
     expect(html).toContain('Sharjah Media City, Sharjah - UAE');
-    expect(html).toContain('TRN: 100000000000003');
     expect(html).toContain('sales@aingeneraltrading.com');
     expect(emailMessageWithSignature('Kind regards', company)).toContain('Kind regards\n\nAIN GENERAL TRADING LLC');
   });

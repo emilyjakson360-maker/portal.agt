@@ -38,7 +38,7 @@ describe('Hostinger direct email payload', () => {
     expect(Array.from(atob(pdf?.content ?? ''), c => c.charCodeAt(0))).toEqual(Array.from(pdfBytes));
     expect(logo?.cid).toBe('ain-company-logo');
     expect(logo?.content).toBe(input.logoBase64);
-    expect(payload.html).toContain('src="cid:ain-company-logo"');
+    expect(payload.html).toContain('src="cid:ain-sales-signature"');
     expect(payload.html).toContain('AIN GENERAL TRADING LLC');
     expect(payload.html).toContain(company.address);
     expect(payload.html).toContain(company.email);
@@ -70,7 +70,6 @@ describe('Hostinger direct email payload', () => {
     });
     expect(payload.html).not.toContain('<script>');
     expect(payload.html).not.toContain('<img src=x');
-    expect(payload.html).toContain('&lt;script&gt;');
     expect(payload.html).toContain('&lt;img src=x');
   });
 });

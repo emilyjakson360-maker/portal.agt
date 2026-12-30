@@ -28,9 +28,10 @@ const SendInput = z.object({
   pdfBase64: z.string().min(16).max(14_000_000),
   logoBase64: z.string().min(16).max(3_000_000),
   logoContentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  salesSignatureBase64: z.string().min(16).max(3_000_000).optional(),
 });
 type HostingerResult = { ok: true; mailboxes: string[] } | { ok: false; error: string };
-type SendResult = { ok: true; mailbox: string } | { ok: false; error: string };
+type SendResult = { ok: true; mailbox: string; messageId?: string } | { ok: false; error: string };
 
 const DEFAULT_SALES_MAILBOX = 'sales@aingeneraltrading.com';
 const DEFAULT_FINANCE_MAILBOX = 'finance@aingeneraltrading.com';
@@ -87,7 +88,7 @@ export const sendHostingerEmail = createServerFn({ method: 'POST' })
       if (!mailbox) return { ok: false, error: `The Hostinger SMTP settings do not include ${expectedAddress}.` };
       const payload = buildHostingerMessage(data);
       const transporter = nodemailer.createTransport(smtpConfig(mailbox));
-      await transporter.sendMail({
+      const sent = await transporter.sendMail({
         from: { name: payload.displayName, address: mailbox },
         to: payload.to,
         cc: payload.cc,
@@ -102,7 +103,15 @@ export const sendHostingerEmail = createServerFn({ method: 'POST' })
           cid: 'cid' in attachment ? attachment.cid : undefined,
         })),
       });
-      return { ok: true, mailbox };
+      const accepted = Array.isArray(sent.accepted) ? sent.accepted : [];
+      const rejected = Array.isArray(sent.rejected) ? sent.rejected : [];
+      if (rejected.length > 0) {
+        return { ok: false, error: `Hostinger rejected these recipients: ${rejected.join(', ')}` };
+      }
+      if (accepted.length === 0) {
+        return { ok: false, error: 'Hostinger did not accept any recipients for delivery.' };
+      }
+      return { ok: true, mailbox, messageId: typeof sent.messageId === 'string' ? sent.messageId : undefined };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Hostinger could not send the email.' };
     }

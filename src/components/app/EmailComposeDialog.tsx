@@ -131,6 +131,12 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
       const logoBytes = new Uint8Array(await logoResponse.arrayBuffer());
       const contentType = logoResponse.headers.get('content-type')?.split(';')[0];
       const logoContentType = contentType === 'image/jpeg' || contentType === 'image/webp' ? contentType : 'image/png';
+      let salesSignatureBase64: string | undefined;
+      if (doc.type === 'quotation') {
+        const signatureResponse = await fetch('/ain-sales-signature.svg');
+        if (!signatureResponse.ok) throw new Error('Could not load the Sales Department email signature.');
+        salesSignatureBase64 = bytesToEmailBase64(new Uint8Array(await signatureResponse.arrayBuffer()));
+      }
       const result = await sendWithHostinger({ data: {
         documentType: doc.type,
         fields,
@@ -139,10 +145,11 @@ export function EmailComposeDialog({ doc, settings, compact = false }: { doc: Do
         pdfBase64: bytesToEmailBase64(attachment.bytes),
         logoBase64: bytesToEmailBase64(logoBytes),
         logoContentType,
+        ...(salesSignatureBase64 ? { salesSignatureBase64 } : {}),
       } });
       if (!result.ok) throw new Error(result.error);
       setSentMailbox(result.mailbox);
-      toast.success(`Hostinger accepted the email from ${result.mailbox} for delivery.`);
+      toast.success(`Hostinger accepted the email from ${result.mailbox}.${result.messageId ? ` Queue ID: ${result.messageId}` : ''}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Could not send the email.';
       setSendError(message); toast.error(message);

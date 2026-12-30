@@ -40,7 +40,16 @@ export function initialEmailFields(doc: DocumentRecord): EmailFields {
 }
 
 export function companySignatureText(company: EmailCompany): string {
-  return [company.name, company.address, company.trn ? `TRN: ${company.trn}` : '', company.email]
+  const isSales = company.email.toLowerCase() === 'sales@aingeneraltrading.com';
+  return [
+    company.name,
+    isSales ? 'Sales Department' : 'Finance Department',
+    'Reliable Source. Trusted Partnerships. Lasting Value.',
+    '+971 56 489 1899',
+    company.email,
+    'aintradegen@gmail.com',
+    'www.aingeneraltrading.com',
+  ]
     .filter(Boolean)
     .join('\n');
 }
@@ -95,6 +104,15 @@ function absoluteLogoUrl(value: string): string {
 export function createEmailHtml(message: string, company?: EmailCompany): string {
   const body = escapeHtml(message.trimEnd()).replace(/\n/g, '<br>');
   if (!company) return `<div style="font-family:Arial,sans-serif;white-space:normal">${body}</div>`;
+  const isSales = company.email.toLowerCase() === 'sales@aingeneraltrading.com';
+  if (isSales) {
+    const signatureUrl = company.logoUrl.startsWith('cid:')
+      ? 'cid:ain-sales-signature'
+      : (typeof window !== 'undefined'
+        ? new URL('/ain-sales-signature.svg', window.location.origin).toString()
+        : '/ain-sales-signature.svg');
+    return `<div style="font-family:Arial,sans-serif">${body}<br><br>Regards,<br><br><div style="color:#0b2d78;font-size:18px;font-weight:700">AIN GENERAL TRADING LLC</div><div style="color:#006b3c;font-size:14px;font-weight:700">Sales Department</div><div style="color:#6b7a90;font-size:13px">Reliable Source. Trusted Partnerships. Lasting Value.</div><div style="font-size:13px;margin-top:8px">☎ <a href="tel:+971564891899" style="color:#006b3c">+971 56 489 1899</a><br>▣ <a href="mailto:sales@aingeneraltrading.com" style="color:#006b3c">sales@aingeneraltrading.com</a><br>▣ <a href="mailto:aintradegen@gmail.com" style="color:#006b3c">aintradegen@gmail.com</a><br>◉ <a href="https://www.aingeneraltrading.com" style="color:#006b3c">www.aingeneraltrading.com</a><br>${escapeHtml(company.address)}</div><img src="${escapeHtml(signatureUrl)}" alt="AIN General Trading Sales Department" width="720" style="display:block;width:720px;max-width:100%;height:auto;margin-top:8px"></div>`;
+  }
   const details = [company.address, company.trn ? `TRN: ${company.trn}` : '', company.email]
     .filter(Boolean)
     .map(line => `<div>${escapeHtml(line)}</div>`)
