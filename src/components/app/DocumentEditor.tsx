@@ -159,17 +159,12 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   const set = <K extends keyof DocumentRecord>(k: K, v: DocumentRecord[K]) => setDoc((d) => ({ ...d, [k]: v }));
   const setInvoiceStatus = (value: "draft" | "issued" | "test") => {
     if (value === "test") {
-      if (doc.cloud_saved) {
-        toast.error("This saved Cloud invoice is real and cannot be changed into a test invoice.");
-        return;
-      }
       const random = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
       setDoc((d) => ({
         ...d,
         status: "draft",
         invoice_test_mode: true,
         automatic_number: false,
-        cloud_saved: false,
         number: `TEST-INV-${random}`,
       }));
       return;
@@ -184,14 +179,17 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       invoice_test_mode: false,
       number: d.invoice_test_mode && isNew && autoNumber ? autoNumber : d.number,
       automatic_number: d.invoice_test_mode && isNew && autoNumber ? true : d.automatic_number ?? false,
-      cloud_saved: d.invoice_test_mode ? false : d.cloud_saved ?? false,
     }));
   };
   const setCustomer = <K extends keyof CustomerInfo>(k: K, v: string) =>
     setDoc((d) => ({ ...d, customer: { ...d.customer, [k]: v } }));
   const setItem = (id: string, patch: Partial<LineItem>) =>
     setDoc((d) => ({ ...d, items: d.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
-  const importDoc = (next: DocumentRecord) => setDoc(current => ({ ...next, number: current.cloud_saved ? current.number : next.number, automatic_number: current.cloud_saved || next.number !== current.number ? false : current.automatic_number === true }));
+  const importDoc = (next: DocumentRecord) => setDoc(current => ({
+    ...next,
+    number: !isNew && current.type !== "quotation" ? current.number : next.number,
+    automatic_number: next.number !== current.number ? false : current.automatic_number === true,
+  }));
   const moveItem = (idx: number, dir: -1 | 1) =>
     setDoc((d) => {
       const items = [...d.items];
@@ -208,10 +206,9 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
   async function persist(status: DocStatus): Promise<DocumentRecord | null> {
     if (TEMPLATE_ONLY_MODE) { toast.message("Template-only mode: download your PDF to keep a copy. Changes are not saved."); return null; }
     if (submitting.current) return null;
-    if (!account.user && !doc.invoice_test_mode) { account.openSignIn(); toast.error("Sign in to save documents to shared AGT Docs."); return null; }
     const validation = validateDocument(doc);
     if (validation) { toast.error(validation); return null; }
-    const number = doc.cloud_saved ? initial.number : doc.number.trim();
+    const number = doc.number.trim();
     if (!number) {
       toast.error("Please enter a document number.");
       return null;
@@ -223,7 +220,7 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
     const clash = !doc.invoice_test_mode
       ? localDocuments.find((d) => d.type === doc.type && !d.invoice_test_mode && d.id !== doc.id && d.number.trim().toLowerCase() === number.toLowerCase())
       : undefined;
-    if (clash && !doc.automatic_number) {
+    if (clash) {
       toast.error(`${DOC_LABEL[doc.type]} number ${number} is already used. Please choose another number.`);
       return null;
     }
@@ -255,10 +252,10 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
         } catch (e) {
           const message = e instanceof Error ? e.message : "Could not update recent invoice history on this device.";
           setRecentInvoicesError(message);
-          toast.message(`Invoice saved to the database, but its local reminder could not be updated: ${message}`);
+          toast.message(`Invoice saved on this browser, but its local reminder could not be updated: ${message}`);
         }
       }
-      if (doc.type === "quotation" && isNew && autoNumber && number === autoNumber) {
+      if (isNew && !doc.invoice_test_mode && autoNumber && number === autoNumber) {
         const rule = settings.numbering[doc.type];
         await saveSettings.mutateAsync({ ...settings, numbering: { ...settings.numbering, [doc.type]: { ...rule, next: rule.next + 1 } } });
       }
@@ -464,8 +461,8 @@ export function DocumentEditor({ initial, settings, isNew, autoNumber }: Props) 
       {/* Document info */}
       <Section title={`${DOC_LABEL[doc.type]} details`}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={`${DOC_LABEL[doc.type]} number *`} htmlFor="d-num" hint={doc.cloud_saved && doc.type === "tax_invoice" ? "Permanently reserved after the first save." : isNew && autoNumber && doc.number === autoNumber ? "Server suggestion — the database confirms uniqueness when saved." : undefined}>
-            <Input id="d-num" list={doc.type === "tax_invoice" && isNew && autoNumber ? "invoice-number-suggestions" : undefined} value={doc.number} disabled={doc.cloud_saved || (!isNew && doc.type !== "quotation")} onChange={(e) => setDoc(d => ({ ...d, number: e.target.value, automatic_number: false }))} className="font-mono" />
+          <Field label={`${DOC_LABEL[doc.type]} number *`} htmlFor="d-num" hint={isNew && autoNumber && doc.number === autoNumber ? "Suggested from saved documents in this browser." : undefined}>
+            <Input id="d-num" list={doc.type === "tax_invoice" && isNew && autoNumber ? "invoice-number-suggestions" : undefined} value={doc.number} disabled={!isNew && doc.type !== "quotation"} onChange={(e) => setDoc(d => ({ ...d, number: e.target.value, automatic_number: false }))} className="font-mono" />
             {doc.type === "tax_invoice" && isNew && autoNumber && (
               <>
                 <datalist id="invoice-number-suggestions"><option value={autoNumber} /></datalist>

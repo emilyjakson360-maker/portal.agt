@@ -7,7 +7,7 @@ export function validateDocument(doc: DocumentRecord): string | null {
   if (doc.items.some(i => !i.description.trim() || !Number.isFinite(i.quantity) || i.quantity <= 0 || !Number.isFinite(i.unit_price) || i.unit_price < 0)) return 'Each product needs a description, positive quantity and nonnegative price.';
   if (!Number.isFinite(doc.discount) || doc.discount < 0 || !Number.isFinite(doc.vat_rate) || doc.vat_rate < 0) return 'Discount and VAT cannot be negative.';
   if (doc.invoice_test_mode) return null;
-  if (doc.type !== 'quotation' && !doc.automatic_number && !doc.cloud_saved) {
+  if (doc.type !== 'quotation' && !doc.automatic_number) {
     if (doc.type === 'tax_invoice' && !isTaxInvoiceNumberFormat(doc.number)) return 'Use INV-AGT-00001-MM-YY format with a valid month.';
     if (doc.type === 'delivery_note') {
       const digits = doc.number.trim().toUpperCase().replace(/^DN-AGT-/, '');

@@ -118,7 +118,6 @@ function isDocument(value: unknown): value is DocumentRecord {
     !["corporate", "minimalist"].includes(String(value["pdf_template"]))
   )
     return false;
-  if (value["cloud_saved"] !== undefined && typeof value["cloud_saved"] !== "boolean") return false;
   if (value["automatic_number"] !== undefined && typeof value["automatic_number"] !== "boolean")
     return false;
   if (

@@ -4,14 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DOC_LABEL, DOC_TYPES, type DocType } from "@/lib/types";
 import { useDocuments } from "@/lib/queries";
-import { listLocalDocuments, migrateLocalDocuments } from "@/lib/store";
-import { useAccount } from "@/components/app/AccountControls";
-import { ownerListMembers } from "@/lib/workspace-access";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CloudUpload, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/recent-invoices")({
   ssr: false,
@@ -29,19 +24,6 @@ export const Route = createFileRoute("/recent-invoices")({
 
 function AgtdocsPage() {
   const { data: docs = [], isLoading, isError, error, isFetching, refetch } = useDocuments();
-  const account = useAccount();
-  const queryClient = useQueryClient();
-  const { data: localDocs = [] } = useQuery({
-    queryKey: ["local-document-history"],
-    queryFn: listLocalDocuments,
-  });
-  const membersQuery = useQuery({
-    queryKey: ["workspace-members", account.user?.id],
-    queryFn: ownerListMembers,
-    enabled: account.access?.isOwner === true,
-  });
-  const memberEmails = new Map((membersQuery.data ?? []).map((member) => [member.user_id, member.email]));
-  const [copying, setCopying] = useState(false);
   const [search, setSearch] = useState("");
   const [type, setType] = useState<DocType | "all">("all");
   const [from, setFrom] = useState("");
@@ -68,41 +50,15 @@ function AgtdocsPage() {
         return (order === "newest" ? -1 : 1) * (aTime - bTime);
       });
   }, [docs, from, order, search, to, type]);
-  const cloudIds = new Set(docs.filter((doc) => doc.cloud_saved).map((doc) => doc.id));
-  const hasLocalToCopy = localDocs.some((doc) => !doc.invoice_test_mode && !cloudIds.has(doc.id));
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-3 py-6 sm:px-6">
       <PageHeader
         eyebrow="Saved Records"
         title="AGT Docs"
-        description="Search and manage saved quotations, delivery notes and tax invoices."
+        description="Search and manage documents saved in this browser."
         actions={
           <div className="flex items-center gap-1">
-            {account.user && account.access?.status === "approved" && hasLocalToCopy && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={copying}
-                onClick={async () => {
-                  setCopying(true);
-                  try {
-                    const count = await migrateLocalDocuments();
-                    toast.success(count ? `${count} local document${count === 1 ? "" : "s"} copied. Original local data was kept.` : "Local documents are already copied.");
-                    await queryClient.invalidateQueries({ queryKey: ["documents"] });
-                    await queryClient.invalidateQueries({ queryKey: ["cloud-history"] });
-                    await queryClient.invalidateQueries({ queryKey: ["next-cloud-number"] });
-                  } catch (copyError) {
-                    toast.error(copyError instanceof Error ? copyError.message : "Copy failed. Your local data is unchanged.");
-                  } finally {
-                    setCopying(false);
-                  }
-                }}
-              >
-                <CloudUpload className="h-4 w-4" />
-                {copying ? "Copying…" : "Import local records"}
-              </Button>
-            )}
             <Button
               variant="ghost"
               size="icon"
@@ -169,14 +125,8 @@ function AgtdocsPage() {
           <p className="p-10 text-center text-sm text-muted-foreground">Loading saved documents…</p>
         ) : (
           <>
-            {account.access?.isOwner && membersQuery.isError && (
-              <p role="alert" className="p-3 text-sm text-destructive">
-                Member names could not be loaded. Saved-by IDs are shown instead.
-              </p>
-            )}
             <DocumentsTable
               docs={rows}
-              {...(account.access?.isOwner ? { memberEmails } : {})}
               empty={docs.length ? "No documents match your filters." : "No saved documents yet."}
             />
           </>

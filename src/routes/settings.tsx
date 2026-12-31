@@ -235,7 +235,7 @@ function SettingsPage() {
         <Button onClick={() => void saveCompanySettings(s)} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save settings"}</Button>
       </div>
       <Section title="Backup and restore">
-        <p className="text-sm text-muted-foreground">Invoices and delivery notes are saved to Cloud when signed in. Quotations, customers, purchase orders and company settings stay in this browser. Download a backup regularly.</p>
+        <p className="text-sm text-muted-foreground">Documents, customers, purchase orders and company settings are saved in this browser. Download a backup regularly.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={async () => {
             const b = await exportBackup();

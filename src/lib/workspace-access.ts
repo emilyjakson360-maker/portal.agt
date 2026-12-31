@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { cloudError } from './cloud-documents';
+import { supabaseError } from './supabase-error';
 
 export type MemberStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
 export type WorkspaceAccess = { status: MemberStatus; isOwner: boolean };
@@ -63,7 +63,7 @@ export async function myWorkspaceAccess(userId?: string): Promise<WorkspaceAcces
   // Read-only fallback for projects whose migration RPC is unavailable or
   // not yet visible in PostgREST. RLS still decides both direct reads.
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError) throw cloudError(authError);
+  if (authError) throw supabaseError(authError);
   const fallbackUserId = authData.user?.id;
   if (!fallbackUserId) return { status: 'pending', isOwner: false };
 
@@ -71,8 +71,8 @@ export async function myWorkspaceAccess(userId?: string): Promise<WorkspaceAcces
     supabase.from('user_roles').select('role').eq('user_id', fallbackUserId).maybeSingle(),
     supabase.from('workspace_members').select('status').eq('user_id', fallbackUserId).maybeSingle(),
   ]);
-  if (roleResult.error) throw cloudError(roleResult.error);
-  if (memberResult.error) throw cloudError(memberResult.error);
+  if (roleResult.error) throw supabaseError(roleResult.error);
+  if (memberResult.error) throw supabaseError(memberResult.error);
 
   const isOwner = roleResult.data?.role === 'owner';
   return {
@@ -82,10 +82,10 @@ export async function myWorkspaceAccess(userId?: string): Promise<WorkspaceAcces
 }
 export async function ownerListMembers(): Promise<WorkspaceMember[]> {
   const { data, error } = await supabase.rpc('owner_list_members');
-  if (error) throw cloudError(error);
+  if (error) throw supabaseError(error);
   return data.map(r => ({ ...r, status: toStatus(r.status) }));
 }
 export async function ownerSetMemberStatus(userId: string, status: Exclude<MemberStatus, 'pending'>) {
   const { error } = await supabase.rpc('owner_set_member_status', { p_user_id: userId, p_status: status });
-  if (error) throw cloudError(error);
+  if (error) throw supabaseError(error);
 }

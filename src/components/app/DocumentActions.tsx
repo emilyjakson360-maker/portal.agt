@@ -187,9 +187,7 @@ export function DocumentActions({
               <AlertDialogDescription>
                 {doc.invoice_test_mode
                   ? `Delete test invoice ${doc.number}? This will not affect real invoice serial numbers.`
-                  : doc.cloud_saved
-                    ? `${doc.number} will leave the active history. Its serial number remains permanently reserved.`
-                    : `Delete ${doc.number}? Local invoices and delivery notes must first be copied to Cloud to preserve their serial numbers.`}
+                  : `Delete ${doc.number}? This removes it from the documents saved in this browser.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

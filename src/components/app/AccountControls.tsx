@@ -43,8 +43,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
         qc.removeQueries({ queryKey: ['document'] });
-        qc.removeQueries({ queryKey: ['cloud-history'] });
-        qc.removeQueries({ queryKey: ['next-cloud-number'] });
         qc.removeQueries({ queryKey: ['workspace-members'] });
         qc.removeQueries({ queryKey: ['profit-loss-records'] });
       }

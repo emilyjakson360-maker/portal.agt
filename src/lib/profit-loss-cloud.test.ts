@@ -43,6 +43,8 @@ describe("shared Cloud financial records", () => {
   it("reads the workspace records rather than a browser-only or creator-filtered list", async () => {
     expect(await listProfitLossRecords()).toEqual([record]);
     expect(mocks.from).toHaveBeenCalledWith("profit_loss_records");
+    expect(mocks.from).not.toHaveBeenCalledWith("cloud_documents");
+    expect(mocks.chain.upsert).not.toHaveBeenCalled();
     expect(mocks.chain.is).toHaveBeenCalledWith("deleted_at", null);
     expect(mocks.chain.range).toHaveBeenCalledWith(0, 499);
   });

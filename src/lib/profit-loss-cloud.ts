@@ -39,59 +39,8 @@ function invoiceAmount(doc: DocumentRecord): number {
   return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : 0;
 }
 
-async function importExistingTaxInvoices(signal?: AbortSignal): Promise<void> {
-  const existing = new Set<string>();
-  const existingNumbers = new Set<string>();
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const request = supabase.from("profit_loss_records").select("id,invoice_number")
-      .is("deleted_at", null).order("id").range(offset, offset + PAGE_SIZE - 1);
-    const { data, error } = await (signal ? request.abortSignal(signal) : request);
-    if (error) throw new Error(error.message);
-    for (const record of data ?? []) {
-      existing.add(record.id);
-      existingNumbers.add(record.invoice_number.trim().toLowerCase());
-    }
-    if (!data || data.length < PAGE_SIZE) break;
-  }
-
-  const missing: ProfitLossRecordInput & { id: string; created_at: string; updated_at: string }[] = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const request = supabase.from("cloud_documents").select("id,data,deleted_at")
-      .is("deleted_at", null).order("id").range(offset, offset + PAGE_SIZE - 1);
-    const { data, error } = await (signal ? request.abortSignal(signal) : request);
-    if (error) throw new Error(error.message);
-    for (const row of data ?? []) {
-      const doc = row.data as unknown as DocumentRecord;
-      if (!doc || doc.type !== "tax_invoice") continue;
-      const number = String(doc.number ?? "").trim();
-      if (!number || existing.has(row.id) || existingNumbers.has(number.toLowerCase())) continue;
-      const now = new Date().toISOString();
-      missing.push({
-        id: row.id,
-        customer_name: String(doc.customer?.company_name ?? "").trim() || "Unnamed customer",
-        invoice_number: number,
-        po_number: String(doc.reference ?? doc.quotation_ref ?? "").trim(),
-        invoice_date: /^\d{4}-\d{2}-\d{2}$/.test(doc.date) ? doc.date : now.slice(0, 10),
-        invoice_amount: invoiceAmount(doc),
-        costs: defaultInvoiceCosts(invoiceAmount(doc)),
-        created_at: doc.created_at || now,
-        updated_at: doc.updated_at || now,
-      });
-      existing.add(row.id);
-      existingNumbers.add(number.toLowerCase());
-    }
-    if (!data || data.length < PAGE_SIZE) break;
-  }
-
-  if (!missing.length) return;
-  const request = supabase.from("profit_loss_records").upsert(missing, { onConflict: "id", ignoreDuplicates: true });
-  const { error } = await (signal ? request.abortSignal(signal) : request);
-  if (error) throw new Error(error.message);
-}
-
 export async function listProfitLossRecords(signal?: AbortSignal): Promise<ProfitLossRecord[]> {
   await importLegacyRecords(signal);
-  await importExistingTaxInvoices(signal);
   const records: ProfitLossRecord[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const request = supabase.from("profit_loss_records").select("*")

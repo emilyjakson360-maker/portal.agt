@@ -43,14 +43,12 @@ async function loadProfitLossRecords(
   }
 
   let records: ProfitLossRecord[];
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     records = await Promise.race([
       listProfitLossRecords(signal),
       new Promise<never>((_, reject) => {
-        const timeout = setTimeout(() => reject(new Error("Cloud Profit & Loss loading timed out.")), 3000);
-        signal.addEventListener("abort", () => {
-          clearTimeout(timeout);
-        }, { once: true });
+        timeout = setTimeout(() => reject(new Error("Cloud Profit & Loss loading timed out.")), 15_000);
       }),
     ]);
   } catch (error) {
@@ -63,6 +61,8 @@ async function loadProfitLossRecords(
       console.error("Could not load Profit & Loss records from Cloud or local backup.", error, legacyError);
     }
     throw error;
+  } finally {
+    if (timeout) clearTimeout(timeout);
   }
   try {
     writeProfitLossSessionCache(userId, records);

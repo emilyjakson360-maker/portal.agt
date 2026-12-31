@@ -36,10 +36,10 @@ export function useSaveDocument() {
     onSuccess: () => {
       if (user?.id) clearProfitLossSessionCache(user.id);
       qc.invalidateQueries({ queryKey: qk.documents });
-      qc.invalidateQueries({ queryKey: ["cloud-history"] });
+      qc.invalidateQueries({ queryKey: ["local-documents"] });
+      qc.invalidateQueries({ queryKey: ["local-document-history"] });
       qc.invalidateQueries({ queryKey: ["document"] });
       qc.invalidateQueries({ queryKey: ["profit-loss-records"] });
-      qc.invalidateQueries({ queryKey: ["next-cloud-number"] });
     },
   });
 }
@@ -56,10 +56,10 @@ export function useDeleteDocument() {
     onSuccess: () => {
       if (user?.id) clearProfitLossSessionCache(user.id);
       qc.invalidateQueries({ queryKey: qk.documents });
-      qc.invalidateQueries({ queryKey: ["cloud-history"] });
+      qc.invalidateQueries({ queryKey: ["local-documents"] });
+      qc.invalidateQueries({ queryKey: ["local-document-history"] });
       qc.invalidateQueries({ queryKey: ["document"] });
       qc.invalidateQueries({ queryKey: ["profit-loss-records"] });
-      qc.invalidateQueries({ queryKey: ["next-cloud-number"] });
     },
   });
 }

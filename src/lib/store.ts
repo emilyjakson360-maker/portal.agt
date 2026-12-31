@@ -1,25 +1,12 @@
 import type { Customer, DocumentRecord, Settings } from "./types";
 import { DEFAULT_SETTINGS } from "./defaults";
 import { computeTotals } from "./calc";
-import {
-  cloudRows,
-  cloudQuotationRows,
-  cloudDocument,
-  cloudQuotation,
-  saveCloudDocument,
-  saveCloudQuotation,
-  removeCloudDocument,
-  removeCloudQuotation,
-  currentUser,
-  copyLocalDocuments,
-  copyLocalQuotations,
-} from "./cloud-documents";
 import { validateDocument } from "./document-validation";
 import { poRepository, type PoRecord } from "./po-store";
 
 /**
- * Documents save to authenticated Cloud; customers and settings stay local.
- * Use the backup / restore buttons in Company Settings to move data between computers.
+ * Documents, customers and settings stay in this browser until their pages are
+ * connected to a shared database.
  */
 
 const DB_NAME = "ain-documents";
@@ -70,65 +57,25 @@ export async function listLocalDocuments(): Promise<DocumentRecord[]> {
   return (all ?? []).sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
 }
 export async function listDocuments(): Promise<DocumentRecord[]> {
-  const [local, remote, quotations] = await Promise.all([listLocalDocuments(), cloudRows(), cloudQuotationRows()]);
-  const remoteIds = new Set([...remote.map(r => r.id), ...quotations.map(r => r.id)]);
-  const cloudDocuments = remote.filter(r => !r.deleted_at).map(r => ({ ...(r.data as unknown as DocumentRecord), cloud_saved: true, saved_by: r.owner_id, pdf_settings: r.pdf_settings as unknown as Settings }));
-  const cloudQuotations = quotations.filter(r => !r.deleted_at).map(r => ({ ...(r.data as unknown as DocumentRecord), cloud_saved: true, saved_by: r.owner_id, pdf_settings: r.pdf_settings as unknown as Settings }));
-  return [...local.filter(d => !remoteIds.has(d.id)), ...cloudDocuments, ...cloudQuotations].sort((a,b) => b.updated_at.localeCompare(a.updated_at));
-}
-export async function migrateLocalDocuments() {
-  const [local, remote, quotations, settings] = await Promise.all([listLocalDocuments(), cloudRows(), cloudQuotationRows(), getSettings()]);
-  const ids = new Set([...remote.map(r => r.id), ...quotations.map(r => r.id)]);
-  const pending = local.filter(d => !d.invoice_test_mode && !ids.has(d.id));
-  const documents = pending.filter(d => d.type !== "quotation");
-  const localQuotations = pending.filter(d => d.type === "quotation");
-  const copiedDocuments = documents.length ? await copyLocalDocuments(documents, settings) : 0;
-  const copiedQuotations = localQuotations.length ? await copyLocalQuotations(localQuotations, settings) : 0;
-  return copiedDocuments + copiedQuotations;
+  return listLocalDocuments();
 }
 export async function getDocument(id: string): Promise<DocumentRecord | null> {
-  const remote = await cloudDocument(id);
-  if (remote !== undefined) return remote;
-  const quotation = await cloudQuotation(id);
-  if (quotation !== undefined) return quotation;
   const d = await tx<DocumentRecord | undefined>("documents", "readonly", (s) => s.get(id) as IDBRequest<DocumentRecord | undefined>);
   return d ?? null;
 }
 export async function putDocument(doc: DocumentRecord): Promise<DocumentRecord> {
   const validation = validateDocument(doc);
   if (validation) throw new Error(validation);
-  if (doc.type === "tax_invoice" && doc.invoice_test_mode) {
-    const rec: DocumentRecord = {
-      ...doc,
-      cloud_saved: false,
-      automatic_number: false,
-      totals: computeTotals(doc.items, doc.discount, doc.vat_enabled, doc.vat_rate),
-      updated_at: new Date().toISOString(),
-    };
-    await tx("documents", "readwrite", (s) => s.put(rec));
-    return rec;
-  }
-  if (!(await currentUser())) throw new Error("Sign in to save documents to shared AGT Docs.");
-  if (doc.type === "quotation") {
-    return saveCloudQuotation(doc, doc.pdf_settings ?? await getSettings());
-  } else {
-    const localDocuments = (await listLocalDocuments()).filter(d => d.type !== "quotation" && !d.invoice_test_mode);
-    if (localDocuments.length) {
-      const remote = await cloudRows();
-      const ids = new Set(remote.map(r => r.id));
-      if (localDocuments.some(d => !ids.has(d.id))) throw new Error("Copy your existing local invoices and delivery notes from Dashboard Document History before saving. Their numbers must be reserved first.");
-    }
-    return saveCloudDocument(doc, doc.pdf_settings ?? await getSettings());
-  }
+  const rec: DocumentRecord = {
+    ...doc,
+    ...(doc.invoice_test_mode ? { automatic_number: false } : {}),
+    totals: computeTotals(doc.items, doc.discount, doc.vat_enabled, doc.vat_rate),
+    updated_at: new Date().toISOString(),
+  };
+  await tx("documents", "readwrite", (s) => s.put(rec));
+  return rec;
 }
 export async function deleteDocument(id: string) {
-  const d = await getDocument(id);
-  if (d?.cloud_saved) return d.type === "quotation" ? removeCloudQuotation(id) : removeCloudDocument(id);
-  if (d?.invoice_test_mode) {
-    await tx("documents", "readwrite", (s) => s.delete(id));
-    return;
-  }
-  if (d && d.type !== "quotation") throw new Error("Copy this document to Cloud before deleting so its number remains reserved.");
   await tx("documents", "readwrite", (s) => s.delete(id));
 }
 

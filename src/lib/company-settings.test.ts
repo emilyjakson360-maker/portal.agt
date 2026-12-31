@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "./defaults";
 
-vi.mock("./cloud-documents", () => ({}));
 vi.mock("./po-store", () => ({ poRepository: {} }));
 
 import { mergeSettings } from "./store";

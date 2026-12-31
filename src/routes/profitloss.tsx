@@ -159,8 +159,9 @@ function ProfitLossPage() {
               </span>
               <span className="hidden h-1 w-1 rounded-full bg-primary-foreground/40 sm:inline-block" />
               <span>
-                {periodRecords.length} record{periodRecords.length === 1 ? "" : "s"} in{" "}
-                {formatMonth(selectedPeriod)}
+                {isError
+                  ? "Records unavailable"
+                  : `${periodRecords.length} record${periodRecords.length === 1 ? "" : "s"} in ${formatMonth(selectedPeriod)}`}
               </span>
             </div>
           </div>

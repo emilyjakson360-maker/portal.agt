@@ -35,11 +35,9 @@ export interface Totals {
 
 export interface DocumentRecord {
   /** Presentation only; older records use the original corporate template. */
-  /** Test invoices are stored locally and never reserve a real Cloud invoice serial number. */
+  /** Test invoices are stored locally and never reserve a real invoice serial number. */
   invoice_test_mode?: boolean;
   pdf_template?: "corporate" | "minimalist";
-  cloud_saved?: boolean;
-  saved_by?: string;
   automatic_number?: boolean;
   pdf_settings?: Settings;
   id: string;

@@ -57,10 +57,42 @@ export function blankItem() {
 }
 
 export function nextNumber(settings: Settings, type: DocType, date = new Date()): string {
-  if (type === "tax_invoice") return formatTaxInvoiceNumber(1, date);
-  if (type === "delivery_note") return "DN-AGT-00010";
   const rule = settings.numbering[type];
-  return formatDocNumber(rule.format, rule.next, rule.pad, date);
+  const sequence = Number.isFinite(rule.next) ? Math.max(1, Math.floor(rule.next)) : 1;
+  if (type === "tax_invoice") return formatTaxInvoiceNumber(sequence, date);
+  if (type === "delivery_note") {
+    return `DN-AGT-${String(Math.max(10, sequence + 9)).padStart(5, "0")}`;
+  }
+  return formatDocNumber(rule.format, sequence, rule.pad, date);
+}
+
+export function settingsForNextDocument(
+  settings: Settings,
+  type: DocType,
+  documents: DocumentRecord[],
+  date = new Date(),
+): Settings {
+  const rule = settings.numbering[type];
+  const usedNumbers = new Set(
+    documents
+      .filter((document) => document.type === type && !document.invoice_test_mode)
+      .map((document) => document.number.trim().toLowerCase()),
+  );
+  let next = Number.isFinite(rule.next) ? Math.max(1, Math.floor(rule.next)) : 1;
+
+  while (true) {
+    const candidateSettings: Settings = {
+      ...settings,
+      numbering: {
+        ...settings.numbering,
+        [type]: { ...rule, next },
+      },
+    };
+    if (!usedNumbers.has(nextNumber(candidateSettings, type, date).toLowerCase())) {
+      return candidateSettings;
+    }
+    next += 1;
+  }
 }
 
 export function blankDocument(type: DocType, settings: Settings): DocumentRecord {
